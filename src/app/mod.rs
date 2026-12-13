@@ -185,8 +185,11 @@ pub struct App {
 
 impl App {
     pub fn new(tx: Sender<AppEvent>) -> App {
-        let (mut store, store_warning) = Store::load();
+        // Migrate before any loader runs so each sees the new layout.
+        // migrating after the `Store::load` would leave the store loaded
+        // from the old location
         config::migrate_legacy();
+        let (mut store, store_warning) = Store::load();
         let (cfg, cfg_warning) = Config::load();
         let (history_data, history_warning) = History::load();
         let p = cfg.playback;
