@@ -206,7 +206,7 @@ impl App {
     }
 
     pub(super) fn set_volume(&mut self, amount: Amount) {
-        let taget = match amount {
+        let target = match amount {
             Amount::Abs(a) => a,
             Amount::Delta(d) => self.volume as f64 + d,
         };
