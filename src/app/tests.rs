@@ -484,6 +484,16 @@ fn check_fail_streak_reset(app: &mut App) {
     assert_eq!(app.fail_streak, 0);
 }
 
+fn check_volume_nan(app: &mut App) {
+    app.volume = 40;
+    app.status = None;
+    app.set_volume(Amount::Abs(f64::NAN));
+    assert_eq!(app.volume, 40);
+    assert!(app
+        .status
+        .as_ref()
+        .is_some_and(|status| status.level == Level::Error));
+}
 
 #[test]
 fn playlist_drill_in() {
@@ -659,5 +669,7 @@ fn playlist_drill_in() {
     
     check_fail_streak_reset(&mut app);
 
+    check_volume_nan(&mut app);
+    
     let _ = std::fs::remove_dir_all(&dir);
 }

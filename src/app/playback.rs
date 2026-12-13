@@ -206,12 +206,15 @@ impl App {
     }
 
     pub(super) fn set_volume(&mut self, amount: Amount) {
-        let v = match amount {
+        let taget = match amount {
             Amount::Abs(a) => a,
             Amount::Delta(d) => self.volume as f64 + d,
+        };
+        // NaN would otherwise saturate to - in the `as u8` cast below
+        if !target.is_fiite() {
+            return self.error("Volume is out of range");
         }
-        .round()
-        .clamp(0.0, 100.0) as u8;
+        let v = target.round().clamp(0.0, 100.0) as u8;
         self.volume = v;
         if let Some(p) = self.player.as_mut() {
             if let Err(e) = p.set_volume(v) {
