@@ -218,13 +218,19 @@ impl App {
         if self.is_read_only(name) {
             return;
         }
-        if self.store.playlists.remove(name).is_some() && self.persist() {
-            if self.open.as_deref() == Some(name) {
-                self.open = None;
-            }
+        if self.store.playlists.remove(name).is_none() {
+            return self.error(format!(
+                "There is no playlist called \u{201c}{name}\u{201d}"
+            ));
+        }
+        if self.open.as_deref() == Some(name) {
+            self.open = None;
+        }
+        let saved = self.persist();
+        let sel = self.selected();
+        self.set_selected(sel);
+        if saved {
             self.info(format!("Deleted playlist \u{201c}{name}\u{201d}"));
-            let sel = self.selected();
-            self.set_selected(sel);
         }
     }
 
