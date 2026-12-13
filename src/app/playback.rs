@@ -211,7 +211,7 @@ impl App {
             Amount::Delta(d) => self.volume as f64 + d,
         };
         // NaN would otherwise saturate to - in the `as u8` cast below
-        if !target.is_fiite() {
+        if !target.is_finite() {
             return self.error("Volume is out of range");
         }
         let v = target.round().clamp(0.0, 100.0) as u8;
