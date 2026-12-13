@@ -478,6 +478,13 @@ fn check_likes(app: &mut App) {
     assert_eq!(app.status.as_ref().unwrap().text, "No song selected");
 }
 
+fn check_fail_streak_reset(app: &mut App) {
+    app.fail_streak = 3;
+    app.stop_playback();
+    assert_eq!(app.fail_streak, 0);
+}
+
+
 #[test]
 fn playlist_drill_in() {
     let dir = std::env::temp_dir().join(format!("drift-test-{}", std::process::id()));
@@ -649,6 +656,8 @@ fn playlist_drill_in() {
     app.play_state = PlayState::Stopped;
 
     check_likes(&mut app);
+    
+    check_fail_streak_reset(&mut app);
 
     let _ = std::fs::remove_dir_all(&dir);
 }

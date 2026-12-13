@@ -103,7 +103,7 @@ impl App {
             }
             PlayerEvent::LoadError(msg) => {
                 let name = self.now_track().map(Track::label).unwrap_or_default();
-                self.fail_streak += 1;
+                self.fail_streak = self.fail_streak.saturating_add(1);
                 if self.fail_streak >= 3 {
                     self.stop_playback();
                     self.error(format!("Playback failed 3 times in a row: {msg}"));

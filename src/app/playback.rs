@@ -170,6 +170,7 @@ impl App {
         self.want = None;
         self.resume = None;
         self.sleep = None;
+        self.fail_streak = 0;
         if let Some(p) = self.player.as_mut() {
             let _ = p.stop();
         }
