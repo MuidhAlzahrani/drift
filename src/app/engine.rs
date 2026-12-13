@@ -34,7 +34,14 @@ impl App {
     pub(super) fn with_player(&mut self, f: impl Fn(&mut Player) -> Result<()>) -> Result<()> {
         match self.ensure_player().and_then(&f) {
             Ok(()) => Ok(()),
-            Err(_) => {
+            Err(error) => {
+                // A running mpv that rejects a cmd needs
+                // to be left alone, since restarting it drops the
+                // loaded track while the state is still `playing`
+                if self.player.as_mut().is_some_and(|p| p.is_alive()) {
+                    return Err(error);
+                }
+                
                 self.player = None;
                 self.ensure_player().and_then(f)
             }
