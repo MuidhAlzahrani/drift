@@ -1788,7 +1788,7 @@ fn draw_cover_art(f: &mut Frame, app: &mut App, track_id: &str, art: Rect, colum
         if art.is_empty() {
             return;
         }
-        let fit = cover.size_for(Resize::Fit(None), art);
+        let fit = cover.size_for(Resize::Fit(None), art.into());
         // the fitted image can be smaller than the box, so center it
         let image_area = Rect::new(
             art.x + art.width.saturating_sub(fit.width) / 2,
