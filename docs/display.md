@@ -1,0 +1,43 @@
+# Layouts, lyrics and cover art
+
+## Layouts
+
+Drift has two screen layouts. Switch with `:layout 1`, `:layout 2` or `Ctrl-L` (which toggles), or pick the one you start with using `layout = 2` under `[ui]` in `config.toml`. A switch made while running lasts until you quit.
+
+**Layout 1** is the classic one: tabs on top, a list in the middle and the player bar at the bottom.
+
+**Layout 2** is a grid of thin-bordered panels that fills the window:
+
+- a player panel on top with the play state and elapsed time on the left, the song and artist in the middle and the volume slider on the right. Its bottom border is the progress bar
+- the tabs, centered under it
+- the list as an `Artist | Title | Album | Time` table on the left (about 70% of the width)
+- synced lyrics and the cover art stacked on the right (about 30%)
+- a spectrum visualizer under the list
+- a status bar with the mode, a small indicator (busy spinner, pending keys or play state), status messages, and the song count and total length of the list you are looking at
+
+> [!NOTE]
+> This layout is highly inspired by [`rmpc`](https://github.com/mierak/rmpc).
+
+The right column needs a window at least 90 columns wide and the visualizer at least 18 rows tall; narrower or shorter windows drop them. The visualizer is an animation that follows the play state, not an analysis of the audio. The fullscreen lyrics views (`F`) look the same in both layouts, and `Q` and `L` only apply to layout 1.
+
+## Lyrics and cover art
+
+Press `L` for a side panel (needs a terminal at least 70 columns wide). Press `F` to cycle through the fullscreen views and back to the player. `Esc`, `q` or `L` also closes any fullscreen view.
+
+| View | What you get |
+| --- | --- |
+| Lyrics panel (`L`) | lyrics in a side panel next to the song list |
+| Fullscreen lyrics | lyrics only |
+| Cover art and lyrics | square artwork, title, artist, album and a progress bar with elapsed and remaining time on the left, lyrics on the right |
+| Stage view | a centered "now playing poster": the cover on top, then the title (with its heart), artist, album and progress bar, and a small window of lyrics underneath. On short windows the cover is dropped first, then the lyric window shrinks |
+| Card view | the wide version: the cover on the left and, next to it, the playback state (playing, paused or loading), the title (with its heart on the right), artist, album, a small window of lyrics and the progress bar. It falls back to the stage view when the window is too small (roughly under 65 columns or 15 rows) |
+
+All the fullscreen views hide the bottom player bar to give the artwork and lyrics more room.
+
+The current line gets bold, white text on a dark neutral band with extra breathing room, while nearby lines fade with distance, and it fills in as it's sung. Songs without synced lyrics show plain text that you can scroll with `j`/`k`.
+
+All the fullscreen views keep playback controls available: `Space` to pause or resume, `h`/`l` or the arrow keys to seek, `n`/`N` to skip tracks, `+`/`-` for volume, `s` for shuffle, `r` to cycle repeat and `f` to like the song.
+
+Lyrics come from [LRCLIB](https://lrclib.net) and are only fetched while the panel or fullscreen view is open.
+
+Artwork comes from YouTube thumbnails and is only fetched when a cover view is open. Drift trims black bars and crops and resizes the image to 1000 × 1000 pixels. Terminals that support the Kitty, iTerm2 or Sixel graphics protocols show the image directly; other terminals use colored half blocks for a rough preview. The cover is hidden in very short windows to leave room for track details.
