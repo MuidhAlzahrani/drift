@@ -6,12 +6,12 @@
 
 Search, queue and play music. No account, no login, no browser.
 
-[![Release](https://img.shields.io/github/v/release/socatlolmeow/drift?style=flat-square&labelColor=191724&color=ebbcba)](https://github.com/socatlolmeow/drift/releases/latest)
-[![Build](https://img.shields.io/github/actions/workflow/status/socatlolmeow/drift/rust.yml?branch=main&style=flat-square&label=build&labelColor=191724)](https://github.com/socatlolmeow/drift/actions/workflows/rust.yml)
-[![License](https://img.shields.io/github/license/socatlolmeow/drift?style=flat-square&labelColor=191724&color=f6c177)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/drift-hq/drift?style=flat-square&labelColor=191724&color=ebbcba)](https://github.com/drift-hq/drift/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/drift-hq/drift/rust.yml?branch=main&style=flat-square&label=build&labelColor=191724)](https://github.com/drift-hq/drift/actions/workflows/rust.yml)
+[![License](https://img.shields.io/github/license/drift-hq/drift?style=flat-square&labelColor=191724&color=f6c177)](LICENSE)
 [![AUR](https://img.shields.io/aur/version/driftmusic-git?style=flat-square&label=AUR&labelColor=191724&color=1793d1)](https://aur.archlinux.org/packages/driftmusic-git)
 
-<img src="https://github.com/socatlolmeow/drift/blob/main/examples/showcase.gif?raw=true" alt="Drift showcase" />
+<img src="https://github.com/drift-hq/drift/blob/main/examples/showcase.gif?raw=true" alt="Drift showcase" />
 
 </div>
 
@@ -31,7 +31,7 @@ drift "daft punk"
 **Quickest on Linux:** the install script installs mpv, yt-dlp and the build dependencies, then builds Drift with cargo. It supports Arch, Debian/Ubuntu, Fedora, openSUSE, Void, Alpine and Gentoo.
 
 ```bash
-git clone https://github.com/socatlolmeow/drift.git && cd drift && ./install.sh
+git clone https://github.com/drift-hq/drift.git && cd drift && ./install.sh
 ```
 
 Prefer another way? Pick one below. Drift needs [mpv](https://mpv.io/) and [yt-dlp](https://github.com/yt-dlp/yt-dlp) at runtime, and `drift --check` tells you if either is missing.
@@ -47,14 +47,14 @@ Any AUR helper works. mpv and yt-dlp are installed with it.
 ### Nix
 
 ```bash
-nix run github:socatlolmeow/drift
+nix run github:drift-hq/drift
 ```
 
 The flake puts mpv and yt-dlp on Drift's `PATH`, so there is nothing else to install.
 
 ### Prebuilt binary (Linux and macOS)
 
-Download the archive for your system from the [latest release](https://github.com/socatlolmeow/drift/releases/latest), then:
+Download the archive for your system from the [latest release](https://github.com/drift-hq/drift/releases/latest), then:
 
 ```bash
 tar xzf drift-*.tar.gz
@@ -68,7 +68,7 @@ Each archive has a `.sha256` file next to it for verifying the download.
 You need [Rust](https://rustup.rs/) 1.88 or newer.
 
 ```bash
-git clone https://github.com/socatlolmeow/drift.git
+git clone https://github.com/drift-hq/drift.git
 cd drift
 cargo install --path .
 ```
