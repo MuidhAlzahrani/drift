@@ -337,7 +337,7 @@ impl Config {
         Ok(Store::dir()?.join("config.toml"))
     }
 
-    pub fn render(p: &Playback, a: &Artist, u: &Ui, d: &Discord, l: &Lastfm, au: &Audio) -> String {
+    pub fn render(p: &Playback, a: &Artist, u: &Ui, d: &Discord, l: &Lastfm, lb: &Listenbrainz, au: &Audio) -> String {
         let accent = match u.accent {
             Color::Reset => "reset",
             Color::Black => "black",
@@ -404,7 +404,7 @@ api_secret = {lastfm_secret}
 [listenbrainz]
 # Scrobble what you play to ListenBrainz. Copy your user token from
 # https://listenbrainz.org/settings/ and paste it here. Empty means it's off.
-token = \"\"
+token = {lb_token}
 
 [audio]
 # false: stream songs straight from YouTube (starts playing right away).
@@ -474,6 +474,7 @@ extensions = [\"opus\", \"webm\", \"m4a\", \"mp3\", \"flac\", \"ogg\", \"wav\", 
             client_id = d.client_id,
             lastfm_key = toml::Value::String(l.api_key.clone()),
             lastfm_secret = toml::Value::String(l.api_secret.clone()),
+            lb_token = toml::Value::String(lb.token.clone()),
             download = au.download,
             dl_max = au.download_max_minutes,
             download_dir = toml::Value::String(au.download_dir.clone()),
@@ -590,7 +591,7 @@ pub fn migrate_legacy() {
         &Artist::default(),
         &Ui::default(),
         &Discord::default(),
-        &Lastfm::default(),
+        &Lastfm::default(), &Listenbrainz::default(),
         &Audio::default(),
     ));
 }
@@ -606,7 +607,7 @@ mod tests {
             &Artist::default(),
             &Ui::default(),
             &Discord::default(),
-            &Lastfm::default(),
+            &Lastfm::default(), &Listenbrainz::default(),
             &Audio::default(),
         );
         let c: Config = toml::from_str(&text).unwrap();
@@ -698,7 +699,7 @@ mod tests {
             &Artist::default(),
             &u,
             &Discord::default(),
-            &Lastfm::default(),
+            &Lastfm::default(), &Listenbrainz::default(),
             &Audio::default(),
         );
         let c: Config = toml::from_str(&text).unwrap();
@@ -729,7 +730,7 @@ mod tests {
             &Artist::default(),
             &ui,
             &Discord::default(),
-            &Lastfm::default(),
+            &Lastfm::default(), &Listenbrainz::default(),
             &Audio::default(),
         );
         let c: Config = toml::from_str(&text).unwrap();
@@ -783,6 +784,7 @@ mod tests {
             &Ui::default(),
             &Discord::default(),
             &l,
+            &Listenbrainz::default(),
             &Audio::default(),
         );
         let c: Config = toml::from_str(&text).unwrap();
@@ -862,7 +864,7 @@ mod tests {
                 &Artist::default(),
                 &Ui::default(),
                 &Discord::default(),
-                &Lastfm::default(),
+                &Lastfm::default(), &Listenbrainz::default(),
                 &audio,
             );
             let c: Config = toml::from_str(&text).unwrap();
@@ -884,7 +886,7 @@ mod tests {
             &Artist::default(),
             &Ui::default(),
             &Discord::default(),
-            &Lastfm::default(),
+            &Lastfm::default(), &Listenbrainz::default(),
             &a,
         );
         let c: Config = toml::from_str(&text).unwrap();

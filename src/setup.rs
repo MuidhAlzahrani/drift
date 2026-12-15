@@ -11,7 +11,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Padding, Paragraph};
 use ratatui::{DefaultTerminal, Frame};
 
-use crate::config::{Artist, Audio, Config, Discord, Lastfm, Playback, Ui};
+use crate::config::{Artist, Audio, Config, Discord, Lastfm, Listenbrainz, Playback, Ui};
 use crate::lastfm::{self, LoginTicket};
 use crate::store::{write_atomic, Store};
 use crate::sys;
@@ -21,6 +21,7 @@ const DEFAULT_DIR: &str = "~/Music/drift";
 const CARD_WIDTH: u16 = 72;
 const TALL_TERM: u16 = 26;
 const LASTFM_SIGNUP: &str = "https://www.last.fm/api/account/create";
+const LISTENBRAINZ_SETTINGS: &str = "https://listenbrainz.org/settings/";
 const DISCORD_APPLICATIONS_DEV: &str = "https://discord.com/developers/applications";
 
 const DRIFT_ASCII: [&str; 5] = [
@@ -57,7 +58,7 @@ const SECTIONS: [&str; 8] = [
     "Appearance",
     "Playback",
     "Audio",
-    "Last.fm",
+    "Scrobbling",
     "Discord",
     "Review",
 ];
@@ -130,11 +131,12 @@ enum Step {
     AudioMode,
     DownloadDir,
     Cookies,
-    Lastfm,
+    Scrobbler,
     LastfmKey,
     LastfmSecret,
     LastfmLogin,
     LastfmAuth,
+    ListenbrainzToken,
     Discord,
     DiscordId,
     Review,
@@ -148,11 +150,12 @@ impl Step {
             Step::Accent => 2,
             Step::Volume | Step::Session => 3,
             Step::AudioMode | Step::DownloadDir | Step::Cookies => 4,
-            Step::Lastfm
+            Step::Scrobbler
             | Step::LastfmKey
             | Step::LastfmSecret
             | Step::LastfmLogin
-            | Step::LastfmAuth => 5,
+            | Step::LastfmAuth
+            | Step::ListenbrainzToken => 5,
             Step::Discord | Step::DiscordId => 6,
             Step::Review => 7,
         }
@@ -165,6 +168,7 @@ impl Step {
                 | Step::DownloadDir
                 | Step::LastfmKey
                 | Step::LastfmSecret
+                | Step::ListenbrainzToken
                 | Step::DiscordId
         )
     }
@@ -219,9 +223,11 @@ fn choices(step: Step) -> Vec<Choice> {
                 color: None,
             })
             .collect(),
-        Step::Lastfm => vec![
-            choice("Yes", "scrobble your plays to Last.fm"),
-            choice("No", "you can turn it on later in config.toml"),
+        Step::Scrobbler => vec![
+            choice("None", "you can turn it on later in config.toml"),
+            choice("Last.fm", "needs a paid API key"),
+            choice("ListenBrainz", "needs a user token"),
+            choice("Both", "scrobble to Last.fm and ListenBrainz"),
         ],
         Step::LastfmLogin => vec![
             choice("Sign in now", "opens Last.fm in your browser"),
@@ -269,9 +275,9 @@ fn copy(step: Step) -> (&'static str, String) {
             "If YouTube ever says \"Sign in to confirm you're not a bot\", drift can borrow your browser's login. Skip this unless that happens."
                 .into(),
         ),
-        Step::Lastfm => (
-            "Scrobble to Last.fm?",
-            "Send what you play to your Last.fm profile. You will need a free API key.".into(),
+        Step::Scrobbler => (
+            "Scrobble your plays?",
+            "Send what you play to Last.fm, ListenBrainz or both.".into(),
         ),
         Step::LastfmKey => (
             "Last.fm API key",
@@ -287,6 +293,10 @@ fn copy(step: Step) -> (&'static str, String) {
             "drift needs your permission once. Your password is never seen by drift.".into(),
         ),
         Step::LastfmAuth => ("", String::new()),
+        Step::ListenbrainzToken => (
+            "ListenBrainz user token",
+            format!("Copy your user token from {LISTENBRAINZ_SETTINGS} and paste it here. It is stored in config.toml, so keep that file private."),
+        ),
         Step::Discord => (
             "Discord rich presence?",
             "Show the song you're playing, with cover art and a progress bar, in your Discord status."
@@ -309,6 +319,7 @@ fn placeholder(step: Step) -> &'static str {
         Step::DownloadDir => DEFAULT_DIR,
         Step::LastfmKey => "paste your API key",
         Step::LastfmSecret => "paste your shared secret",
+        Step::ListenbrainzToken => "paste your user token",
         Step::DiscordId => "paste your Application ID",
         _ => "",
     }
@@ -336,6 +347,8 @@ struct Answers {
     api_key: String,
     api_secret: String,
     lastfm_user: Option<String>,
+    listenbrainz: bool,
+    lb_token: String,
     discord: bool,
     client_id: String,
 }
@@ -353,6 +366,8 @@ impl Default for Answers {
             api_key: String::new(),
             api_secret: String::new(),
             lastfm_user: None,
+            listenbrainz: false,
+            lb_token: String::new(),
             discord: false,
             client_id: String::new(),
         }
@@ -372,6 +387,12 @@ impl Answers {
         Lastfm {
             api_key: self.api_key.trim().to_string(),
             api_secret: self.api_secret.trim().to_string(),
+        }
+    }
+
+    fn listenbrainz_config(&self) -> Listenbrainz {
+        Listenbrainz {
+            token: self.lb_token.trim().to_string(),
         }
     }
 
@@ -397,6 +418,11 @@ impl Answers {
         } else {
             Lastfm::default()
         };
+        let listenbrainz = if self.listenbrainz {
+            self.listenbrainz_config()
+        } else {
+            Listenbrainz::default()
+        };
         let audio = Audio {
             download: self.download,
             download_dir: self.dir(),
@@ -409,6 +435,7 @@ impl Answers {
             &ui,
             &discord,
             &lastfm,
+            &listenbrainz,
             &audio,
         )
     }
@@ -532,7 +559,9 @@ impl Wizard {
             Step::Session => usize::from(!self.answers.restore),
             Step::AudioMode => usize::from(self.answers.download),
             Step::Cookies => self.answers.cookies,
-            Step::Lastfm => usize::from(!self.answers.lastfm),
+            Step::Scrobbler => {
+                usize::from(self.answers.lastfm) + 2 * usize::from(self.answers.listenbrainz)
+            }
             Step::Discord => usize::from(!self.answers.discord),
             _ => 0,
         }
@@ -546,6 +575,7 @@ impl Wizard {
             Step::DownloadDir => self.answers.download_dir.clone(),
             Step::LastfmKey => self.answers.api_key.clone(),
             Step::LastfmSecret => self.answers.api_secret.clone(),
+            Step::ListenbrainzToken => self.answers.lb_token.clone(),
             Step::DiscordId => self.answers.client_id.clone(),
             _ => String::new(),
         };
@@ -570,6 +600,14 @@ impl Wizard {
             Task::Finish => "Finishing the sign-in...",
         });
         self.pending = Some(task);
+    }
+
+    fn after_lastfm(&self) -> Step {
+        if self.answers.listenbrainz {
+            Step::ListenbrainzToken
+        } else {
+            Step::Discord
+        }
     }
 
     fn go(&mut self, step: Step) {
@@ -616,7 +654,7 @@ impl Wizard {
                     match lastfm::finish_login(&config, &ticket) {
                         Ok(user) => {
                             self.answers.lastfm_user = Some(user);
-                            self.replace(Step::Discord);
+                            self.replace(self.after_lastfm());
                         }
                         Err(e) => {
                             self.auth = Auth::Waiting {
@@ -759,14 +797,15 @@ impl Wizard {
             }
             Step::Cookies => {
                 self.answers.cookies = self.cursor;
-                self.go(Step::Lastfm);
+                self.go(Step::Scrobbler);
             }
-            Step::Lastfm => {
-                self.answers.lastfm = self.cursor == 0;
+            Step::Scrobbler => {
+                self.answers.lastfm = matches!(self.cursor, 1 | 3);
+                self.answers.listenbrainz = matches!(self.cursor, 2 | 3);
                 self.go(if self.answers.lastfm {
                     Step::LastfmKey
                 } else {
-                    Step::Discord
+                    self.after_lastfm()
                 });
             }
             Step::LastfmKey => {
@@ -785,7 +824,7 @@ impl Wizard {
                 if self.cursor == 0 {
                     self.go(Step::LastfmAuth);
                 } else {
-                    self.go(Step::Discord);
+                    self.go(self.after_lastfm());
                 }
             }
             Step::LastfmAuth => {
@@ -794,6 +833,12 @@ impl Wizard {
                 } else if matches!(self.auth, Auth::Failed(_)) {
                     self.auth = Auth::Idle;
                     self.start(Task::Begin);
+                }
+            }
+            Step::ListenbrainzToken => {
+                if let Some(text) = self.required("Paste the user token from ListenBrainz.") {
+                    self.answers.lb_token = text;
+                    self.go(Step::Discord);
                 }
             }
             Step::Discord => {
@@ -1032,6 +1077,7 @@ impl Wizard {
             (true, Some(user)) => format!("on, signed in as {user}"),
             (true, None) => "on, run drift --lastfm-login to sign in".to_string(),
         };
+        let listenbrainz = if a.listenbrainz { "on" } else { "off" };
         let discord = if a.discord {
             format!("on, application {}", a.client_id)
         } else {
@@ -1088,6 +1134,10 @@ impl Wizard {
                     },
                 )],
             ),
+            (
+                "ListenBrainz",
+                vec![Span::styled(listenbrainz, strong())],
+            ),
             ("Discord", vec![Span::styled(discord, tint(accent))]),
         ]
     }
@@ -1115,7 +1165,7 @@ impl Wizard {
     }
 
     fn field(&self, accent: Color, w: usize) -> Vec<Line<'static>> {
-        let masked = self.step == Step::LastfmSecret;
+        let masked = matches!(self.step, Step::LastfmSecret | Step::ListenbrainzToken);
         let avail = w.saturating_sub(2).max(1);
         let mut shown: Vec<char> = self
             .input
@@ -1262,6 +1312,8 @@ mod tests {
             lastfm: true,
             api_key: " key ".into(),
             api_secret: "secret".into(),
+            listenbrainz: true,
+            lb_token: " tok ".into(),
             discord: true,
             client_id: "123456789012345678".into(),
             ..Answers::default()
@@ -1274,6 +1326,7 @@ mod tests {
         assert_eq!(c.audio.download_dir, "~/Songs");
         assert_eq!(c.audio.cookies(), Some("firefox"));
         assert_eq!(c.lastfm.credentials(), Some(("key", "secret")));
+        assert_eq!(c.listenbrainz.token(), Some("tok"));
         assert_eq!(c.discord.client_id, "123456789012345678");
     }
 
@@ -1286,6 +1339,7 @@ mod tests {
         assert!(!c.audio.download);
         assert_eq!(c.audio.download_dir, DEFAULT_DIR);
         assert_eq!(c.lastfm.credentials(), None);
+        assert_eq!(c.listenbrainz.token(), None);
         assert!(c.discord.client_id.is_empty());
     }
 }
