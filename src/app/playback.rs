@@ -168,6 +168,8 @@ impl App {
 
     pub(super) fn stop_playback(&mut self) {
         self.want = None;
+        self.queued = None;
+        self.gapless_want = None;
         self.resume = None;
         self.sleep = None;
         self.fail_streak = 0;

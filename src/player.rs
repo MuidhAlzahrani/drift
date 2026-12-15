@@ -129,6 +129,7 @@ pub struct Player {
     child: Child,
     writer: ipc::Writer,
     sock_path: PathBuf,
+    agent: String,
 }
 
 impl Player {
@@ -146,6 +147,7 @@ impl Player {
             "--force-window=no",
             "--ytdl=no",
             "--cache=yes",
+            "--gapless-audio=yes",
             "--demuxer-max-bytes=32MiB",
         ])
         .arg(format!("--volume={volume}"))
@@ -204,6 +206,7 @@ impl Player {
             child,
             writer,
             sock_path,
+            agent: String::new(),
         };
 
         for (id, prop) in [
@@ -280,13 +283,23 @@ impl Player {
     }
 
     pub fn load_with_agent(&mut self, path: &str, user_agent: Option<&str>) -> Result<()> {
-        self.send(json!([
-            "set_property",
-            "user-agent",
-            user_agent.unwrap_or(MPV_DEFAULT_UA)
-        ]))?;
+        let agent = user_agent.unwrap_or(MPV_DEFAULT_UA);
+        self.send(json!(["set_property", "user-agent", agent]))?;
+        self.agent = agent.to_string();
         self.send(json!(["set_property", "pause", false]))?;
         self.send(json!(["loadfile", path, "replace"]))
+    }
+
+    pub fn append_file(&mut self, path: &str) -> Result<bool> {
+        self.send(json!(["loadfile", path, "append"]))?;
+        Ok(true)
+    }
+
+    pub fn append_stream(&mut self, url: &str, user_agent: Option<&str>) -> Result<bool> {
+        if user_agent.unwrap_or(MPV_DEFAULT_UA) != self.agent {
+            return Ok(false);
+        }
+        self.append_file(url)
     }
 
     pub fn set_pause(&mut self, pause: bool) -> Result<()> {
