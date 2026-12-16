@@ -21,11 +21,11 @@ impl App {
     }
 
     pub fn panel_layout(&self) -> bool {
-        self.layout == 2 && !self.mode.is_lyrics()
+        self.layout >= 2 && !self.mode.is_lyrics()
     }
 
     pub(super) fn set_layout(&mut self, layout: Option<u8>) {
-        let layout = layout.unwrap_or(if self.layout == 1 { 2 } else { 1 });
+        let layout = layout.unwrap_or(self.layout % 3 + 1);
         self.layout = layout;
         self.info(format!("Layout {layout}"));
     }

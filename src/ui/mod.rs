@@ -63,7 +63,11 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     app.sixel = None;
     let area = f.area();
     if app.panel_layout() {
-        draw_panels(f, app, area);
+        if app.layout == 3 {
+            draw_dock(f, app, area);
+        } else {
+            draw_panels(f, app, area);
+        }
         draw_overlays(f, app, area);
         return;
     }
@@ -175,7 +179,7 @@ fn draw_panels(f: &mut Frame, app: &mut App, area: Rect) {
                 .areas(body);
         (main, Some(side))
     } else {
-        (body, None)
+        (split_lyrics_panel(f, app, body), None)
     };
     let vis_height = if body.height >= 18 {
         (body.height / 4).clamp(5, 9)
@@ -198,6 +202,170 @@ fn draw_panels(f: &mut Frame, app: &mut App, area: Rect) {
         draw_panel_side(f, app, side);
     }
     draw_panel_footer(f, app, foot);
+}
+
+/* Layouts 2 and 3: the `L` lyrics panel. Takes its share off the right of
+`area` and returns what is left for the list. Does nothing when the panel is
+off or `area` is too narrow. */
+fn split_lyrics_panel(f: &mut Frame, app: &mut App, area: Rect) -> Rect {
+    if !app.lyrics_panel || area.width < 70 {
+        return area;
+    }
+    let [list, side] =
+        Layout::horizontal([Constraint::Min(40), Constraint::Percentage(40)]).areas(area);
+    let block = panel_block();
+    let inner = block.inner(side).inner(Margin::new(1, 0));
+    f.render_widget(block, side);
+    draw_lyrics(f, app, inner, LyricsLayout::Side);
+    list
+}
+
+/* The list for whichever tab is open. */
+fn draw_view(f: &mut Frame, app: &mut App, area: Rect) {
+    match app.view {
+        View::Results => draw_tracks(f, app, area, View::Results),
+        View::Queue => draw_tracks(f, app, area, View::Queue),
+        View::Playlists => draw_playlists(f, app, area),
+        View::RecentlyPlayed => draw_history(f, app, area, false),
+        View::MostPlayed => draw_history(f, app, area, true),
+    }
+}
+
+/* Layout 3, the dock. The list takes the whole screen and a wide
+now-playing band sits along the bottom: cover on the left, title, progress
+and controls in the middle, visualizer on the right. Small windows get the
+layout 2 player bar on top instead. */
+fn draw_dock(f: &mut Frame, app: &mut App, area: Rect) {
+    const BAND: u16 = 9;
+    let band_h = if area.height >= 22 && area.width >= 60 {
+        BAND
+    } else {
+        0
+    };
+    let [tabs, list, band, foot] = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Min(3),
+        Constraint::Length(band_h),
+        Constraint::Length(1),
+    ])
+    .areas(area);
+    draw_panel_tabs(f, app, tabs);
+
+    if band_h > 0 {
+        let list = split_lyrics_panel(f, app, list);
+        draw_view(f, app, list);
+        draw_dock_band(f, app, band);
+    } else {
+        let bar = if list.height >= 8 { 3 } else { 0 };
+        let [player, list] =
+            Layout::vertical([Constraint::Length(bar), Constraint::Min(3)]).areas(list);
+        if bar > 0 {
+            draw_panel_player(f, app, player);
+        }
+        let list = split_lyrics_panel(f, app, list);
+        draw_view(f, app, list);
+    }
+    draw_panel_footer(f, app, foot);
+}
+
+fn draw_dock_band(f: &mut Frame, app: &mut App, area: Rect) {
+    // the visualizer gets its own box on the right when there is room
+    let (area, vis) = if area.width >= 90 {
+        let [band, vis] =
+            Layout::horizontal([Constraint::Min(40), Constraint::Length(area.width / 4)])
+                .areas(area);
+        (band, Some(vis))
+    } else {
+        (area, None)
+    };
+    if let Some(vis) = vis {
+        draw_visualizer(f, app, vis);
+    }
+    let block = panel_block();
+    let inner = block.inner(area).inner(Margin::new(1, 0));
+    f.render_widget(block, area);
+    if inner.is_empty() {
+        return;
+    }
+    // cells are about twice as tall as wide, so a square cover is 2x columns
+    let cover_w = (inner.height * 2).min(inner.width / 3);
+    let [cover, _, info] = Layout::horizontal([
+        Constraint::Length(cover_w),
+        Constraint::Length(2),
+        Constraint::Min(10),
+    ])
+    .areas(inner);
+
+    let Some(track) = app
+        .now_track()
+        .filter(|_| app.play_state != PlayState::Stopped)
+        .cloned()
+    else {
+        let [_, middle, _] = Layout::vertical([
+            Constraint::Min(0),
+            Constraint::Length(1),
+            Constraint::Min(0),
+        ])
+        .areas(inner);
+        f.render_widget(
+            Paragraph::new(Line::styled("Nothing playing", dim())).alignment(Alignment::Center),
+            middle,
+        );
+        return;
+    };
+    draw_cover_art(f, app, &track.id, cover, cover);
+
+    // title, artist, gap, progress bar, times, gap, controls: centered
+    let [_, title, artist, _, bar, times, _, controls, _] = Layout::vertical([
+        Constraint::Min(0),
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Min(0),
+    ])
+    .areas(info);
+    let liked = app.store.is_liked(&track.id);
+    draw_track_text(f, &track, liked, title, artist);
+    draw_progress(f, app, &track, bar, times);
+    f.render_widget(Paragraph::new(dock_controls(app)), controls);
+}
+
+/* Play state, shuffle, repeat, sleep timer and volume on one line. */
+fn dock_controls(app: &App) -> Line<'static> {
+    let (glyph, glyph_style) = match app.play_state {
+        PlayState::Playing => ("▶", Style::new().fg(app.accent)),
+        PlayState::Paused => ("⏸", Style::new().fg(Color::Yellow)),
+        PlayState::Loading => (
+            SPINNER[app.tick % SPINNER.len()],
+            Style::new().fg(Color::Yellow),
+        ),
+        _ => ("■", dim()),
+    };
+    let on = Style::new().fg(app.accent).bold();
+    let repeat = crate::data::model::RepeatMode::Off;
+    let mut spans = vec![
+        Span::styled(glyph, glyph_style),
+        Span::raw("   "),
+        Span::styled("⇄", if app.shuffle { on } else { dim() }),
+        Span::raw("  "),
+        Span::styled(
+            match app.repeat {
+                m if m == repeat => "↻".to_string(),
+                m => format!("↻ {}", m.label()),
+            },
+            if app.repeat == repeat { dim() } else { on },
+        ),
+    ];
+    if let Some(label) = app.sleep_label() {
+        spans.push(Span::styled(format!("  sleep {label}"), on));
+    }
+    spans.push(Span::raw("   "));
+    spans.extend(volume_bar(app.volume, 10, app.accent));
+    Line::from(spans)
 }
 
 fn draw_panel_player(f: &mut Frame, app: &App, area: Rect) {
@@ -2402,7 +2570,7 @@ const CMD_INFO: &[(&str, &str)] = &[
     ("lyrics", "show or hide the lyrics panel"),
     (
         "layout",
-        "switch screen layout: layout 1 or layout 2, or toggle",
+        "switch screen layout: layout 1, 2 or 3, or cycle",
     ),
     ("scan", "rescan your music folder for local songs"),
     ("help", "show key bindings"),
@@ -2746,7 +2914,7 @@ const HELP_PLAY: HelpEntries = &[
     ),
     (
         "Ctrl+L  or  :layout",
-        "switch between layout 1 (list) and layout 2 (panels); :layout 2 picks one",
+        "cycle layouts 1 (list), 2 (panels) and 3 (dock); :layout 3 picks one",
     ),
     (
         "ga  or  :artist",
@@ -3379,6 +3547,93 @@ mod tests {
     }
 
     #[test]
+    fn dock_layout_shows_list_and_band() {
+        let mut app = panel_app();
+        app.layout = 3;
+        let mut term = Terminal::new(TestBackend::new(120, 32)).unwrap();
+        term.draw(|f| draw(f, &mut app)).unwrap();
+        let rows = screen(&term);
+        let all = rows.join("\n");
+        if std::env::var_os("DRIFT_DUMP").is_some() {
+            println!("{all}");
+        }
+
+        assert!(rows[0].contains("Queue 2"), "{}", rows[0]);
+        assert!(rows[2].contains("Artist") && rows[2].contains("Title"));
+        assert!(all.contains("Cover Song"));
+        assert!(all.contains("First Artist"));
+        assert!(all.contains("0:27"));
+        assert!(all.contains("-1:03"), "time left shows in the band");
+        assert!(all.contains("80%"));
+        assert!(all.contains('▶'));
+        assert!(all.contains("Second Song"));
+        assert!(all.contains('█') || all.contains('▁'), "visualizer drawn");
+        assert!(!all.contains("Now Playing"));
+    }
+
+    #[test]
+    fn dock_layout_survives_any_size() {
+        for (w, h) in [
+            (120, 32),
+            (80, 24),
+            (79, 24),
+            (59, 30),
+            (89, 20),
+            (60, 10),
+            (30, 6),
+            (10, 3),
+            (1, 1),
+            (200, 60),
+        ] {
+            for view in [
+                View::Results,
+                View::Queue,
+                View::Playlists,
+                View::RecentlyPlayed,
+                View::MostPlayed,
+            ] {
+                let mut app = panel_app();
+                app.layout = 3;
+                app.view = view;
+                let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+                term.draw(|f| draw(f, &mut app)).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn dock_layout_falls_back_to_player_bar_when_small() {
+        let mut app = panel_app();
+        app.layout = 3;
+        let mut term = Terminal::new(TestBackend::new(50, 24)).unwrap();
+        term.draw(|f| draw(f, &mut app)).unwrap();
+        let rows = screen(&term);
+        assert!(rows[2].contains("0:27 / 1:30"), "{}", rows[2]);
+    }
+
+    #[test]
+    fn l_opens_lyrics_panel_in_every_layout() {
+        for (layout, width) in [(2, 80), (3, 120)] {
+            let mut app = panel_app();
+            app.layout = layout;
+            app.lyrics_panel = false;
+            let mut term = Terminal::new(TestBackend::new(width, 32)).unwrap();
+            term.draw(|f| draw(f, &mut app)).unwrap();
+            let before = text(&term);
+            assert!(!before.contains("lyrics"), "layout {layout}");
+
+            app.on_key(KeyEvent::new(KeyCode::Char('L'), KeyModifiers::SHIFT));
+            assert!(app.lyrics_panel, "layout {layout}: L toggles the panel");
+            term.draw(|f| draw(f, &mut app)).unwrap();
+            let after = text(&term);
+            assert!(
+                after.contains("No lyrics") || after.contains("Searching lyrics"),
+                "layout {layout}"
+            );
+        }
+    }
+
+    #[test]
     fn panel_layout_is_off_in_fullscreen_lyrics_and_layout_one() {
         let mut app = panel_app();
         app.layout = 1;
@@ -3400,8 +3655,12 @@ mod tests {
         press(&mut app, KeyCode::Char('l'));
         assert_eq!(app.layout, 2);
         press(&mut app, KeyCode::Char('l'));
+        assert_eq!(app.layout, 3);
+        press(&mut app, KeyCode::Char('l'));
         assert_eq!(app.layout, 1);
 
+        app.run_command("layout 3");
+        assert_eq!(app.layout, 3);
         app.run_command("layout 2");
         assert_eq!(app.layout, 2);
         app.run_command("layout 1");

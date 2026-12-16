@@ -291,7 +291,8 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
             "" => None,
             "1" => Some(1),
             "2" => Some(2),
-            _ => return Err("usage: :layout [1|2]".into()),
+            "3" => Some(3),
+            _ => return Err("usage: :layout [1|2|3]".into()),
         }),
         "scan" | "rescan" => Scan,
         "help" | "h" => Help,
@@ -326,7 +327,8 @@ mod tests {
         assert_eq!(parse("layout"), Ok(Some(Command::Layout(None))));
         assert_eq!(parse(":layout 2"), Ok(Some(Command::Layout(Some(2)))));
         assert_eq!(parse("layout 1"), Ok(Some(Command::Layout(Some(1)))));
-        assert!(parse("layout 3").is_err());
+        assert_eq!(parse("layout 3"), Ok(Some(Command::Layout(Some(3)))));
+        assert!(parse("layout 4").is_err());
         assert!(parse("layout two").is_err());
         assert!(COMMAND_NAMES.contains(&"layout"));
     }

@@ -19,7 +19,7 @@ popular_first = false # list an artist's most popular songs first, then more bel
 
 [ui]
 accent = "cyan"       # a color name or a hex value like "#FF8800"
-layout = 1            # 1 or 2, see Layouts
+layout = 1            # 1, 2 or 3, see Layouts
 
 [discord]
 client_id = ""        # set this to enable Discord rich presence

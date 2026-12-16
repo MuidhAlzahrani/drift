@@ -304,7 +304,7 @@ impl Default for Ui {
 }
 
 impl Ui {
-    pub const LAYOUTS: [u8; 2] = [1, 2];
+    pub const LAYOUTS: [u8; 3] = [1, 2, 3];
 
     fn sanitize(&mut self) -> Option<String> {
         if Self::LAYOUTS.contains(&self.layout) {
@@ -313,7 +313,7 @@ impl Ui {
         let bad = self.layout;
         self.layout = Ui::default().layout;
         Some(format!(
-            "config.toml [ui]: layout must be 1 or 2, got {bad}; using layout 1"
+            "config.toml [ui]: layout must be 1, 2 or 3, got {bad}; using layout 1"
         ))
     }
 }
@@ -430,7 +430,9 @@ popular_first = {popular}
 accent = \"{accent}\"
 # Screen layout. 1 is the classic list with a player bar at the bottom.
 # 2 is a panel grid: player on top, queue table, lyrics and cover on the right,
-# visualizer and status bar below. Switch while running with :layout 1 or :layout 2.
+# visualizer and status bar below. 3 is the dock: the list fills the screen with a wide now-playing band
+# along the bottom (cover, progress, controls and visualizer).
+# Switch while running with :layout 1, :layout 2 or :layout 3 (Ctrl+L cycles).
 layout = {layout}
 
 [discord]
@@ -765,6 +767,8 @@ mod tests {
     fn layout_setting() {
         let c: Config = toml::from_str("").unwrap();
         assert_eq!(c.ui.layout, 1);
+        let c: Config = toml::from_str("[ui]\nlayout = 3").unwrap();
+        assert_eq!(c.ui.layout, 3);
         let c: Config = toml::from_str("[ui]\nlayout = 2").unwrap();
         assert_eq!(c.ui.layout, 2);
 

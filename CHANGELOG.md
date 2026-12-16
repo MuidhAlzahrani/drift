@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A third screen layout, the dock. `:layout 3` (or `layout = 3` under `[ui]`)
+  keeps the list full screen with a wide now-playing band along the bottom
+  (cover art, progress, controls, visualizer). `Ctrl-L` now cycles through all
+  three layouts.
 - Optional cava visualizer. Set `enabled = true` under the new `[visualizer]`
   section in `config.toml` to drive the layout 2 visualizer with
   [cava](https://github.com/karlstav/cava) instead of the built-in animation.
