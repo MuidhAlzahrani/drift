@@ -18,7 +18,7 @@ Drift has two screen layouts. Switch with `:layout 1`, `:layout 2` or `Ctrl-L` (
 > [!NOTE]
 > This layout is highly inspired by [`rmpc`](https://github.com/mierak/rmpc).
 
-The right column needs a window at least 90 columns wide and the visualizer at least 18 rows tall; narrower or shorter windows drop them. The visualizer is an animation that follows the play state, not an analysis of the audio. The fullscreen lyrics views (`F`) look the same in both layouts, and `Q` and `L` only apply to layout 1.
+The right column needs a window at least 90 columns wide and the visualizer at least 18 rows tall; narrower or shorter windows drop them. By default the visualizer is an animation that follows the play state, not an analysis of the audio. To show real audio levels, install [cava](https://github.com/karlstav/cava) and set `enabled = true` under `[visualizer]` in `config.toml`. Drift starts cava with a generated config at `cava.conf` in its config directory, and cava listens to your system audio, so the bars also react to other programs. If cava is missing or stops, Drift shows a message and goes back to the animation. The fullscreen lyrics views (`F`) look the same in both layouts, and `Q` and `L` only apply to layout 1.
 
 ## Lyrics and cover art
 

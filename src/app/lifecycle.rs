@@ -43,6 +43,19 @@ impl App {
         self.discord = None;
         /* dropping it gives the worker a moment to send what is still queued */
         self.scrobbler = None;
+        self.cava = None;
+    }
+
+    pub fn cava_levels(&self) -> Option<Vec<f32>> {
+        let levels = self.cava.as_ref()?.levels();
+        (!levels.is_empty()).then_some(levels)
+    }
+
+    fn sync_cava(&mut self) {
+        if self.cava.as_ref().is_some_and(|c| !c.alive()) {
+            self.cava = None;
+            self.error("cava stopped; using the built-in visualizer");
+        }
     }
 
     pub(super) fn save_session(&mut self, force: bool) -> Result<()> {
@@ -94,6 +107,7 @@ impl App {
         self.sync_discord();
         self.sync_scrobbler();
         self.sync_hooks();
+        self.sync_cava();
         self.check_sleep();
         /* open the picker once nothing else is being typed, so keys aren't hijacked */
         if self.mode == Mode::Normal && !self.picks.is_empty() {

@@ -31,6 +31,11 @@ api_secret = ""
 [listenbrainz]
 token = ""            # set this to enable ListenBrainz scrobbling
 
+[visualizer]
+enabled = false       # drive the layout 2 visualizer with cava instead of the built-in animation
+command = "cava"      # the cava executable
+bars = 32             # how many bars cava computes, 1 to 256
+
 [local]
 enabled = true                 # scan the music folder and list it as a playlist
 dir = ""                       # empty: use audio.download_dir

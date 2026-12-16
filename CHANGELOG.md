@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optional cava visualizer. Set `enabled = true` under the new `[visualizer]`
+  section in `config.toml` to drive the layout 2 visualizer with
+  [cava](https://github.com/karlstav/cava) instead of the built-in animation.
+  `command` sets the cava executable and `bars` (1 to 256) how many bars it
+  computes. Drift starts cava with a generated `cava.conf` in its config
+  directory, and falls back to the animation with a status message if cava is
+  missing or stops. cava listens to your system audio, so the bars also react to
+  other programs.
 - A second screen layout. `:layout 2` (or `Ctrl-L`, or `layout = 2` under
   `[ui]` in `config.toml`) switches to a grid of thin-bordered panels: player
   with the progress along its bottom border, centered tabs, an

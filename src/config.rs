@@ -315,12 +315,54 @@ impl Ui {
     }
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct Visualizer {
+    pub enabled: bool,
+    pub command: String,
+    pub bars: usize,
+}
+
+impl Default for Visualizer {
+    fn default() -> Self {
+        Visualizer {
+            enabled: false,
+            command: "cava".into(),
+            bars: 32,
+        }
+    }
+}
+
+impl Visualizer {
+    pub const MAX_BARS: usize = 256;
+
+    fn sanitize(&mut self) -> Option<String> {
+        let mut problems = Vec::new();
+        if self.command.trim().is_empty() {
+            self.command = Visualizer::default().command;
+            problems.push("command must not be empty; using cava".to_string());
+        }
+        if !(1..=Self::MAX_BARS).contains(&self.bars) {
+            let bad = self.bars;
+            self.bars = Visualizer::default().bars;
+            problems.push(format!(
+                "bars must be 1 to {}, got {bad}; using {}",
+                Self::MAX_BARS,
+                self.bars
+            ));
+        }
+        (!problems.is_empty())
+            .then(|| format!("config.toml [visualizer]: {}", problems.join("; ")))
+    }
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Config {
     pub playback: Playback,
     pub artist: Artist,
     pub ui: Ui,
+    pub visualizer: Visualizer,
     pub discord: Discord,
     pub lastfm: Lastfm,
     pub listenbrainz: Listenbrainz,
@@ -440,6 +482,16 @@ prefer_local = true
 # File extensions that count as music (case-insensitive).
 extensions = [\"opus\", \"webm\", \"m4a\", \"mp3\", \"flac\", \"ogg\", \"wav\", \"aac\", \"mka\"]
 
+[visualizer]
+# Drive the layout 2 visualizer with cava (https://github.com/karlstav/cava)
+# instead of the built-in animation. cava listens to your system audio, so it
+# also reacts to other programs. Falls back to the animation if cava stops.
+enabled = false
+# The cava executable.
+command = \"cava\"
+# How many bars cava computes (1 to 256). The panel scales them to fit.
+bars = 32
+
 # Run a program when something happens, for example a desktop notification when
 # a new song starts. Add one [[hooks]] block per program. {{name}} in args is
 # replaced by that value and is also passed to the program as DRIFT_NAME.
@@ -511,7 +563,7 @@ extensions = [\"opus\", \"webm\", \"m4a\", \"mp3\", \"flac\", \"ogg\", \"wav\", 
         match toml::from_str::<Config>(&text) {
             Ok(mut c) => {
                 c.playback.sanitize();
-                let layout_warning = c.ui.sanitize();
+                let layout_warning = c.ui.sanitize().or(c.visualizer.sanitize());
                 let keys_warning = match Keymap::build(&c.keys) {
                     Ok(keymap) => {
                         c.keymap = keymap;
