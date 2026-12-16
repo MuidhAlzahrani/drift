@@ -1723,6 +1723,15 @@ fn quadrant_cell(px: [Color; 4]) -> (&'static str, Color, Option<Color>) {
         // all four pixels are the same color
         return ("█", px[0], None);
     }
+    // the lighter of the two is always the foreground, so the glyph does not
+    // depend on which pixel of the pair came first
+    let brightness = |c: Color| match c {
+        Color::Rgb(r, g, b) => u32::from(r) + u32::from(g) + u32::from(b),
+        _ => 0,
+    };
+    if brightness(px[bg]) > brightness(px[fg]) {
+        std::mem::swap(&mut fg, &mut bg);
+    }
     let mut mask = 0u8;
     for (i, &p) in px.iter().enumerate() {
         if rgb_distance(p, px[fg]) <= rgb_distance(p, px[bg]) {
@@ -3185,21 +3194,24 @@ mod tests {
 
     #[test]
     fn draw_cover_blocks_uses_quadrants() {
-        // left half white, right half black: every cell splits down the middle
+        // 4x2 cells give an 8x4 pixel grid. White covers the left 3 of 8
+        // columns, so the edge falls in the middle of cell 1.
         let img = image::RgbImage::from_fn(8, 8, |x, _| {
-            if x < 4 {
+            if x < 3 {
                 image::Rgb([255, 255, 255])
             } else {
                 image::Rgb([0, 0, 0])
             }
         });
-        let mut term = Terminal::new(TestBackend::new(10, 5)).unwrap();
-        term.draw(|f| draw_cover_blocks(f, &img, Rect::new(0, 0, 10, 5)))
+        let mut term = Terminal::new(TestBackend::new(4, 2)).unwrap();
+        term.draw(|f| draw_cover_blocks(f, &img, Rect::new(0, 0, 4, 2)))
             .unwrap();
         let buf = term.backend().buffer();
-        assert_eq!(buf[(0, 0)].symbol(), "▌");
-        assert_eq!(buf[(0, 0)].fg, Color::Rgb(255, 255, 255));
-        assert_eq!(buf[(0, 0)].bg, Color::Rgb(0, 0, 0));
+        assert_eq!(buf[(0, 0)].symbol(), "█");
+        assert_eq!(buf[(1, 0)].symbol(), "▌");
+        assert_eq!(buf[(1, 0)].fg, Color::Rgb(255, 255, 255));
+        assert_eq!(buf[(1, 0)].bg, Color::Rgb(0, 0, 0));
+        assert_eq!(buf[(2, 0)].symbol(), "█");
     }
 
     #[test]
