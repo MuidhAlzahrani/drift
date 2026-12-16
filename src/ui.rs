@@ -1680,10 +1680,56 @@ fn sample_color(img: &image::RgbImage, gx: u32, gy: u32, gw: u32, gh: u32) -> Co
     Color::Rgb((r / n) as u8, (g / n) as u8, (b / n) as u8)
 }
 
-/* Fallback for terminals with no image protocol. Every cell shows two
-pixels stacked on top of each other (upper half block: fg is the top
-one, bg is the bottom one). It's blocky, but you can still tell what the
-cover is. */
+fn rgb_distance(a: Color, b: Color) -> i32 {
+    let (Color::Rgb(ar, ag, ab), Color::Rgb(br, bg, bb)) = (a, b) else {
+        return 0;
+    };
+    let (dr, dg, db) = (
+        i32::from(ar) - i32::from(br),
+        i32::from(ag) - i32::from(bg),
+        i32::from(ab) - i32::from(bb),
+    );
+    dr * dr + dg * dg + db * db
+}
+
+/// Glyph for a 2x2 cell, indexed by which quadrants show the foreground
+/// color: bit 0 top-left, bit 1 top-right, bit 2 bottom-left, bit 3 bottom-right.
+const QUADRANTS: [&str; 16] = [
+    " ", "▘", "▝", "▀", "▖", "▌", "▞", "▛", "▗", "▚", "▐", "▜", "▄", "▙", "▟", "█",
+];
+
+/* Turns the four pixels of one cell (top-left, top-right, bottom-left,
+bottom-right) into a quadrant block glyph. The two most different pixels
+become the foreground and background colors, and each quadrant shows
+whichever of the two it is closer to. */
+fn quadrant_cell(px: [Color; 4]) -> (&'static str, Color, Option<Color>) {
+    let (mut fg, mut bg, mut best) = (0usize, 1usize, -1);
+    for a in 0..4 {
+        for b in a + 1..4 {
+            let d = rgb_distance(px[a], px[b]);
+            if d > best {
+                best = d;
+                fg = a;
+                bg = b;
+            }
+        }
+    }
+    if best == 0 {
+        // all four pixels are the same color
+        return ("█", px[0], None);
+    }
+    let mut mask = 0u8;
+    for (i, &p) in px.iter().enumerate() {
+        if rgb_distance(p, px[fg]) <= rgb_distance(p, px[bg]) {
+            mask |= 1 << i;
+        }
+    }
+    (QUADRANTS[usize::from(mask)], px[fg], Some(px[bg]))
+}
+
+/* Fallback for terminals with no image protocol. Every cell shows a 2x2
+grid of pixels using Unicode quadrant blocks: twice the resolution of
+half blocks in both directions, so the cover looks much sharper. */
 fn draw_cover_blocks(f: &mut Frame, img: &image::RgbImage, area: Rect) {
     if area.is_empty() || img.width() == 0 || img.height() == 0 {
         return;
@@ -1696,16 +1742,23 @@ fn draw_cover_blocks(f: &mut Frame, img: &image::RgbImage, area: Rect) {
     }
     let x0 = area.x + (area.width - cols) / 2;
     let y0 = area.y + (area.height - rows) / 2;
-    let (gw, gh) = (u32::from(cols), u32::from(rows) * 2);
+    // two pixels per cell on each axis
+    let (gw, gh) = (u32::from(cols) * 2, u32::from(rows) * 2);
     let buf = f.buffer_mut();
     for cy in 0..rows {
         for cx in 0..cols {
-            let top = sample_color(img, u32::from(cx), u32::from(cy) * 2, gw, gh);
-            let bottom = sample_color(img, u32::from(cx), u32::from(cy) * 2 + 1, gw, gh);
-            buf[(x0 + cx, y0 + cy)]
-                .set_symbol("▀")
-                .set_fg(top)
-                .set_bg(bottom);
+            let bx = u32::from(cx) * 2;
+            let by = u32::from(cy) * 2;
+            let px = [
+                sample_color(img, bx, by, gw, gh),
+                sample_color(img, bx + 1, by, gw, gh),
+                sample_color(img, bx, by + 1, gw, gh),
+                sample_color(img, bx + 1, by + 1, gw, gh),
+            ];
+            let (glyph, fg, bg) = quadrant_cell(px);
+            let cell = &mut buf[(x0 + cx, y0 + cy)];
+            cell.set_symbol(glyph).set_fg(fg);
+            cell.set_bg(bg.unwrap_or(Color::Reset));
         }
     }
 }
@@ -3090,6 +3143,61 @@ mod tests {
     }
 
     #[test]
+    fn quadrant_cell_picks_glyph_for_each_corner() {
+        let black = Color::Rgb(0, 0, 0);
+        let white = Color::Rgb(255, 255, 255);
+        // one white corner, the rest black: that corner is the glyph
+        for (corner, glyph) in [(0, "▘"), (1, "▝"), (2, "▖"), (3, "▗")] {
+            let mut px = [black; 4];
+            px[corner] = white;
+            let (got, fg, bg) = quadrant_cell(px);
+            assert_eq!(got, glyph, "corner {corner}");
+            assert_eq!(fg, white);
+            assert_eq!(bg, Some(black));
+        }
+        // three white corners: the black corner is cut out
+        for (corner, glyph) in [(0, "▟"), (1, "▙"), (2, "▜"), (3, "▛")] {
+            let mut px = [white; 4];
+            px[corner] = black;
+            let (got, fg, bg) = quadrant_cell(px);
+            assert_eq!(got, glyph, "corner {corner}");
+            assert_eq!(fg, white);
+            assert_eq!(bg, Some(black));
+        }
+        // checkerboard and halves
+        assert_eq!(quadrant_cell([white, black, black, white]).0, "▚");
+        assert_eq!(quadrant_cell([black, white, white, black]).0, "▞");
+        assert_eq!(quadrant_cell([white, white, black, black]).0, "▀");
+        assert_eq!(quadrant_cell([black, black, white, white]).0, "▄");
+        assert_eq!(quadrant_cell([white, black, white, black]).0, "▌");
+        assert_eq!(quadrant_cell([black, white, black, white]).0, "▐");
+        // a solid cell is one full block with no background color
+        let (glyph, fg, bg) = quadrant_cell([black; 4]);
+        assert_eq!(glyph, "█");
+        assert_eq!(fg, black);
+        assert_eq!(bg, None);
+    }
+
+    #[test]
+    fn draw_cover_blocks_uses_quadrants() {
+        // left half white, right half black: every cell splits down the middle
+        let img = image::RgbImage::from_fn(8, 8, |x, _| {
+            if x < 4 {
+                image::Rgb([255, 255, 255])
+            } else {
+                image::Rgb([0, 0, 0])
+            }
+        });
+        let mut term = Terminal::new(TestBackend::new(10, 5)).unwrap();
+        term.draw(|f| draw_cover_blocks(f, &img, Rect::new(0, 0, 10, 5)))
+            .unwrap();
+        let buf = term.backend().buffer();
+        assert_eq!(buf[(0, 0)].symbol(), "▌");
+        assert_eq!(buf[(0, 0)].fg, Color::Rgb(255, 255, 255));
+        assert_eq!(buf[(0, 0)].bg, Color::Rgb(0, 0, 0));
+    }
+
+    #[test]
     fn active_lyric_gets_fullscreen_spotlight() {
         let lyrics = Lyrics {
             lines: crate::lyrics::parse_lrc(
@@ -3331,10 +3439,10 @@ mod tests {
         assert!(text(&term).contains("Cover art unavailable"));
         assert!(!text(&term).contains("Now Playing"));
 
-        // Without an image protocol the cover is drawn with half blocks.
+        // Without an image protocol the cover is drawn with quadrant blocks.
         app.cover_thumb = Some(image::RgbImage::from_pixel(8, 8, image::Rgb([255, 0, 0])));
         term.draw(|f| draw(f, app)).unwrap();
-        assert!(text(&term).contains('▀'));
+        assert!(text(&term).contains('█'));
         assert!(!text(&term).contains("Cover art unavailable"));
         app.cover_thumb = None;
 
