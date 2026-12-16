@@ -412,6 +412,7 @@ impl Answers {
             } else {
                 String::new()
             },
+            ..Discord::default()
         };
         let lastfm = if self.lastfm {
             self.lastfm_config()

@@ -49,7 +49,7 @@ Installation, usage and configuration are covered in [the Drift User Guide](http
 - Offline listening: download songs in their original format with no ffmpeg, and play your local music folder
 - Integrations
   - MPRIS, macOS Now Playing and Windows media controls
-  - Discord rich presence
+  - Discord rich presence, with the text, button and cover set by templates like `{title}` and `{artist}` in `config.toml`
   - Last.fm and ListenBrainz scrobbling
   - Event hooks that run any program
 - One TOML file for settings, every main-view key rebindable, and a first-run setup that writes it for you

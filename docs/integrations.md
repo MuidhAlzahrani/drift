@@ -22,6 +22,25 @@ This is off by default.
 
 Your status then shows the current song with cover art, album, a progress bar and a "Listen Along" button. If Discord isn't running, Drift keeps retrying quietly in the background.
 
+### Customizing the status
+
+Everything under `[discord]` besides `client_id` is optional. The defaults give the look above.
+
+```toml
+[discord]
+client_id = "123..."
+details = "{title}"            # first line, and the text after "Listening to" by default
+state = "{artist}"             # second line
+large_text = "{album}"         # hover text on the cover
+status_display = "details"     # which line follows "Listening to": "name", "details" or "state"
+show_cover = true
+show_progress = true           # progress bar and elapsed time
+button_label = "Listen Along"  # empty label or url hides the button
+button_url = "{url}"
+```
+
+Placeholders: `{title}`, `{artist}`, `{artists}` (credited artists joined with commas), `{album}`, `{duration}` (`m:ss`), `{id}` (YouTube id) and `{url}`. Unknown placeholders are left as written. A line that renders empty is left out, and Discord's limits apply (text is cut to 128 characters, button labels to 32). Restart Drift after editing.
+
 ## Last.fm scrobbling
 
 This is off by default. Last.fm gives every application its own API key, so you create one for Drift:

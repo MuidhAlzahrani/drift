@@ -82,10 +82,38 @@ pub struct Artist {
     pub popular_first: bool,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+/// Text fields accept {title}, {artist}, {artists}, {album}, {duration}, {id}
+/// and {url}. A field that renders empty is left out of the presence.
+#[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
 pub struct Discord {
     pub client_id: String,
+    pub details: String,
+    pub state: String,
+    pub large_text: String,
+    /// "name", "state" or "details": which field follows "Listening to"
+    pub status_display: String,
+    pub show_cover: bool,
+    pub show_progress: bool,
+    /// Empty label or url removes the button
+    pub button_label: String,
+    pub button_url: String,
+}
+
+impl Default for Discord {
+    fn default() -> Self {
+        Discord {
+            client_id: String::new(),
+            details: "{title}".into(),
+            state: "{artist}".into(),
+            large_text: "{album}".into(),
+            status_display: "details".into(),
+            show_cover: true,
+            show_progress: true,
+            button_label: "Listen Along".into(),
+            button_url: "{url}".into(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -440,6 +468,20 @@ layout = {layout}
 # https://discord.com/developers/applications (its name is shown after
 # \"Listening to\") and paste its Application ID here. Empty means off.
 client_id = \"{client_id}\"
+# What the status shows. Placeholders: {{title}} {{artist}} {{artists}} {{album}}
+# {{duration}} {{id}} {{url}}. A line that ends up empty is left out.
+details = {d_details}
+state = {d_state}
+# Hover text on the cover art.
+large_text = {d_large_text}
+# Which line follows \"Listening to\": \"name\", \"details\" or \"state\".
+status_display = {d_status}
+show_cover = {d_cover}
+# Progress bar and elapsed time.
+show_progress = {d_progress}
+# Leave the label or the url empty to hide the button.
+button_label = {d_btn_label}
+button_url = {d_btn_url}
 
 [lastfm]
 # Scrobble what you play to Last.fm. Create an API account at
@@ -529,6 +571,14 @@ bars = 32
             accent = accent,
             layout = u.layout,
             client_id = d.client_id,
+            d_details = toml::Value::String(d.details.clone()),
+            d_state = toml::Value::String(d.state.clone()),
+            d_large_text = toml::Value::String(d.large_text.clone()),
+            d_status = toml::Value::String(d.status_display.clone()),
+            d_cover = d.show_cover,
+            d_progress = d.show_progress,
+            d_btn_label = toml::Value::String(d.button_label.clone()),
+            d_btn_url = toml::Value::String(d.button_url.clone()),
             lastfm_key = toml::Value::String(l.api_key.clone()),
             lastfm_secret = toml::Value::String(l.api_secret.clone()),
             lb_token = toml::Value::String(lb.token.clone()),

@@ -231,7 +231,7 @@ impl App {
                 let _ = t.send(AppEvent::Media(c));
             })
         };
-        let discord = Discord::new(&cfg.discord.client_id);
+        let discord = Discord::new(&cfg.discord);
         let owns_session = Session::claim();
         let scrobbler = {
             let t = tx.clone();
