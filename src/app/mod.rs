@@ -30,6 +30,8 @@ pub use types::{
 
 use std::collections::HashSet;
 use std::sync::mpsc::Sender;
+
+use crate::cava::Cava;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use ratatui::crossterm::event::{KeyEvent, KeyModifiers};
@@ -161,6 +163,7 @@ pub struct App {
     discord: Option<Discord>,
     scrobbler: Option<Scrobbler>,
     hooks: Hooks,
+    cava: Option<Cava>,
     hooked_state: PlayState,
     owns_session: bool,
     keymap: Keymap,
@@ -202,11 +205,20 @@ impl App {
                 let _ = t.send(AppEvent::Hook(msg));
             })
         };
+        let (cava, cava_warning) = if cfg.visualizer.enabled {
+            match Cava::spawn(&cfg.visualizer) {
+                Ok(c) => (Some(c), None),
+                Err(e) => (None, Some(e)),
+            }
+        } else {
+            (None, None)
+        };
         let warning = cfg_warning
             .or(store_warning)
             .or(history_warning)
             .or(local_warning)
-            .or(hooks_warning);
+            .or(hooks_warning)
+            .or(cava_warning);
         let seed = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos() as u64)
@@ -307,6 +319,7 @@ impl App {
             discord,
             scrobbler,
             hooks,
+            cava,
             hooked_state: PlayState::Stopped,
             owns_session,
             seek_step: p.seek_step,

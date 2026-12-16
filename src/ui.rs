@@ -400,8 +400,13 @@ fn draw_visualizer(f: &mut Frame, app: &App, area: Rect) {
         inner.height,
     );
 
+    let live = app.cava_levels();
     let eighths: Vec<usize> = (0..bars)
         .map(|i| {
+            if let Some(levels) = &live {
+                let level = f64::from(levels[i * levels.len() / bars]);
+                return ((level * (rows * 8) as f64).round() as usize).max(1);
+            }
             if !playing {
                 return 1;
             }

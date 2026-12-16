@@ -1,5 +1,6 @@
 mod app;
 mod command;
+mod cava;
 mod config;
 mod cover;
 mod discord;
