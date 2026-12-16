@@ -366,7 +366,7 @@ pub fn login(config: &LastfmConfig) -> Result<()> {
     io::stdin().lock().read_line(&mut String::new())?;
 
     let username = finish_login(config, &ticket)?;
-    println!("Sucessfully signed in to Last.fm as {username}. ");
+    println!("Successfully signed in to Last.fm as {username}.");
     Ok(())
 }
 

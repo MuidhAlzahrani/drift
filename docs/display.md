@@ -30,6 +30,10 @@ Layout 3 gives the whole screen to the list and docks a wide now-playing band al
 
 The band needs a window at least 60 columns wide and 22 rows tall, and the visualizer 90 columns. Smaller windows get the layout 2 player bar above the list. `L` opens a lyrics panel on the right of the list (needs 70 columns), and `F` opens fullscreen lyrics.
 
+### Tuning the layouts
+
+Under `[ui]` in `config.toml`: `border` (`plain`, `rounded`, `double` or `thick`) styles the panels in layouts 2 and 3; `list_width` (40 to 85, default 70) sets how much of the width the layout 2 list takes, the rest going to the lyrics and cover column; `lyrics_width` (20 to 60, default 40) sets the width of the `L` panel; and `side_panel`, `visualizer` and `status_bar` can each be set to `false` to hide that part. Out-of-range numbers fall back to the default with a warning.
+
 ## Lyrics and cover art
 
 Press `L` for a side panel (needs a terminal at least 70 columns wide). Press `F` to cycle through the fullscreen views and back to the player. `Esc`, `q` or `L` also closes any fullscreen view.

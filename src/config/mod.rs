@@ -320,6 +320,28 @@ pub struct Ui {
     #[serde(deserialize_with = "deserialize_color")]
     pub accent: Color,
     pub layout: u8,
+    /// Border style of the panels in layouts 2 and 3.
+    pub border: Border,
+    /// Layout 2: share of the width the list takes, in percent.
+    pub list_width: u8,
+    /// All layouts: share of the width the `L` lyrics panel takes, in percent.
+    pub lyrics_width: u8,
+    /// Layout 2: the lyrics and cover column on the right.
+    pub side_panel: bool,
+    /// Layouts 2 and 3: the visualizer.
+    pub visualizer: bool,
+    /// Layouts 2 and 3: the status bar at the bottom.
+    pub status_bar: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Border {
+    #[default]
+    Plain,
+    Rounded,
+    Double,
+    Thick,
 }
 
 impl Default for Ui {
@@ -327,22 +349,46 @@ impl Default for Ui {
         Ui {
             accent: default_accent(),
             layout: 1,
+            border: Border::Plain,
+            list_width: 70,
+            lyrics_width: 40,
+            side_panel: true,
+            visualizer: true,
+            status_bar: true,
         }
     }
 }
 
 impl Ui {
     pub const LAYOUTS: [u8; 3] = [1, 2, 3];
+    pub const LIST_WIDTH: std::ops::RangeInclusive<u8> = 40..=85;
+    pub const LYRICS_WIDTH: std::ops::RangeInclusive<u8> = 20..=60;
 
     fn sanitize(&mut self) -> Option<String> {
-        if Self::LAYOUTS.contains(&self.layout) {
-            return None;
+        let default = Ui::default();
+        let mut problems = Vec::new();
+        if !Self::LAYOUTS.contains(&self.layout) {
+            problems.push(format!(
+                "layout must be 1, 2 or 3, got {}; using layout 1",
+                self.layout
+            ));
+            self.layout = default.layout;
         }
-        let bad = self.layout;
-        self.layout = Ui::default().layout;
-        Some(format!(
-            "config.toml [ui]: layout must be 1, 2 or 3, got {bad}; using layout 1"
-        ))
+        if !Self::LIST_WIDTH.contains(&self.list_width) {
+            problems.push(format!(
+                "list_width must be 40 to 85, got {}; using {}",
+                self.list_width, default.list_width
+            ));
+            self.list_width = default.list_width;
+        }
+        if !Self::LYRICS_WIDTH.contains(&self.lyrics_width) {
+            problems.push(format!(
+                "lyrics_width must be 20 to 60, got {}; using {}",
+                self.lyrics_width, default.lyrics_width
+            ));
+            self.lyrics_width = default.lyrics_width;
+        }
+        (!problems.is_empty()).then(|| format!("config.toml [ui]: {}", problems.join("; ")))
     }
 }
 
@@ -698,7 +744,8 @@ pub fn migrate_legacy() {
         &Artist::default(),
         &Ui::default(),
         &Discord::default(),
-        &Lastfm::default(), &Listenbrainz::default(),
+        &Lastfm::default(),
+                &Listenbrainz::default(),
         &Audio::default(),
     ));
 }
@@ -714,7 +761,8 @@ mod tests {
             &Artist::default(),
             &Ui::default(),
             &Discord::default(),
-            &Lastfm::default(), &Listenbrainz::default(),
+            &Lastfm::default(),
+                &Listenbrainz::default(),
             &Audio::default(),
         );
         let c: Config = toml::from_str(&text).unwrap();
@@ -806,7 +854,8 @@ mod tests {
             &Artist::default(),
             &u,
             &Discord::default(),
-            &Lastfm::default(), &Listenbrainz::default(),
+            &Lastfm::default(),
+                &Listenbrainz::default(),
             &Audio::default(),
         );
         let c: Config = toml::from_str(&text).unwrap();
@@ -821,6 +870,24 @@ mod tests {
         assert_eq!(c.ui.layout, 3);
         let c: Config = toml::from_str("[ui]\nlayout = 2").unwrap();
         assert_eq!(c.ui.layout, 2);
+
+        let c: Config = toml::from_str(
+            "[ui]\nborder = \"rounded\"\nlist_width = 60\nlyrics_width = 30\nside_panel = false\nvisualizer = false\nstatus_bar = false",
+        )
+        .unwrap();
+        assert_eq!(c.ui.border, Border::Rounded);
+        assert_eq!((c.ui.list_width, c.ui.lyrics_width), (60, 30));
+        assert!(!c.ui.side_panel && !c.ui.visualizer && !c.ui.status_bar);
+        assert!(toml::from_str::<Config>("[ui]\nborder = \"wavy\"").is_err());
+
+        let mut ui = Ui {
+            list_width: 10,
+            lyrics_width: 90,
+            ..Ui::default()
+        };
+        let warning = ui.sanitize().unwrap();
+        assert!(warning.contains("list_width") && warning.contains("lyrics_width"));
+        assert_eq!((ui.list_width, ui.lyrics_width), (70, 40));
 
         let mut ui = Ui {
             layout: 7,
@@ -839,7 +906,8 @@ mod tests {
             &Artist::default(),
             &ui,
             &Discord::default(),
-            &Lastfm::default(), &Listenbrainz::default(),
+            &Lastfm::default(),
+                &Listenbrainz::default(),
             &Audio::default(),
         );
         let c: Config = toml::from_str(&text).unwrap();
@@ -973,7 +1041,8 @@ mod tests {
                 &Artist::default(),
                 &Ui::default(),
                 &Discord::default(),
-                &Lastfm::default(), &Listenbrainz::default(),
+                &Lastfm::default(),
+                &Listenbrainz::default(),
                 &audio,
             );
             let c: Config = toml::from_str(&text).unwrap();
@@ -995,7 +1064,8 @@ mod tests {
             &Artist::default(),
             &Ui::default(),
             &Discord::default(),
-            &Lastfm::default(), &Listenbrainz::default(),
+            &Lastfm::default(),
+                &Listenbrainz::default(),
             &a,
         );
         let c: Config = toml::from_str(&text).unwrap();

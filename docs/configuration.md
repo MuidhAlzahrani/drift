@@ -20,6 +20,12 @@ popular_first = false # list an artist's most popular songs first, then more bel
 [ui]
 accent = "cyan"       # a color name or a hex value like "#FF8800"
 layout = 1            # 1, 2 or 3, see Layouts
+border = "plain"      # panel borders in layouts 2 and 3: plain, rounded, double or thick
+list_width = 70       # layout 2: percent of the width for the list, 40 to 85
+lyrics_width = 40     # percent of the width for the L lyrics panel, 20 to 60
+side_panel = true     # layout 2: the lyrics and cover column on the right
+visualizer = true     # layouts 2 and 3: the visualizer
+status_bar = true     # layouts 2 and 3: the bottom status bar
 
 [discord]
 client_id = ""        # set this to enable Discord rich presence

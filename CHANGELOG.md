@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Layout options under `[ui]`: `border` (`plain`, `rounded`, `double`,
+  `thick`), `list_width`, `lyrics_width`, and `side_panel`, `visualizer` and
+  `status_bar` toggles for layouts 2 and 3.
 - A third screen layout, the dock. `:layout 3` (or `layout = 3` under `[ui]`)
   keeps the list full screen with a wide now-playing band along the bottom
   (cover art, progress, controls, visualizer). `Ctrl-L` now cycles through all

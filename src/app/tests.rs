@@ -504,6 +504,7 @@ fn playlist_drill_in() {
 
     let (tx, _rx) = mpsc::channel();
     let mut app = App::new(tx);
+    app.store.playlists.clear(); // drop the scanned local-files playlist
     app.store.playlists.insert(
         "mix".into(),
         vec![

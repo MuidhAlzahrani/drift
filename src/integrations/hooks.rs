@@ -248,7 +248,7 @@ fn resolve_command(command: &str) -> PathBuf {
 }
 
 fn expand(template: &str, vars: &[(&'static str, String)]) -> String {
-    let mut out = String::with_capacity(template.len()); // Weird ass function
+    let mut out = String::with_capacity(template.len());
     let mut rest = template;
     while let Some(open) = rest.find('{') {
         out.push_str(&rest[..open]);
@@ -272,7 +272,7 @@ fn expand(template: &str, vars: &[(&'static str, String)]) -> String {
     }
     out.push_str(rest);
     out
-} // ???
+}
 
 #[cfg(test)]
 mod tests {

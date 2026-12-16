@@ -99,8 +99,11 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     } else {
         draw_tabs(f, app, top);
         let list = if app.lyrics_panel && body.width >= 70 {
-            let [list, side] =
-                Layout::horizontal([Constraint::Min(40), Constraint::Percentage(40)]).areas(body);
+            let [list, side] = Layout::horizontal([
+                Constraint::Min(40),
+                Constraint::Percentage(u16::from(app.ui.lyrics_width)),
+            ])
+            .areas(body);
             draw_lyrics(f, app, side, LyricsLayout::Panel);
             list
         } else if body.width >= 100
@@ -158,30 +161,56 @@ fn draw_overlays(f: &mut Frame, app: &mut App, area: Rect) {
     }
 }
 
-fn panel_block() -> Block<'static> {
-    Block::bordered().border_style(dim())
+/* Border type for the list blocks: the `[ui] border` setting in layouts 2
+and 3, plain in layout 1. */
+fn list_border(app: &App) -> BorderType {
+    if app.panel_layout() {
+        border_type(app)
+    } else {
+        BorderType::Plain
+    }
+}
+
+fn border_type(app: &App) -> BorderType {
+    use crate::config::Border;
+    match app.ui.border {
+        Border::Plain => BorderType::Plain,
+        Border::Rounded => BorderType::Rounded,
+        Border::Double => BorderType::Double,
+        Border::Thick => BorderType::Thick,
+    }
+}
+
+fn panel_block(app: &App) -> Block<'static> {
+    Block::bordered()
+        .border_type(border_type(app))
+        .border_style(dim())
 }
 
 fn draw_panels(f: &mut Frame, app: &mut App, area: Rect) {
+    let foot_h = u16::from(app.ui.status_bar);
     let [top, tabs, body, foot] = Layout::vertical([
         Constraint::Length(3),
         Constraint::Length(1),
         Constraint::Min(3),
-        Constraint::Length(1),
+        Constraint::Length(foot_h),
     ])
     .areas(area);
     draw_panel_player(f, app, top);
     draw_panel_tabs(f, app, tabs);
 
-    let (main, side) = if body.width >= 90 {
-        let [main, side] =
-            Layout::horizontal([Constraint::Percentage(70), Constraint::Percentage(30)])
-                .areas(body);
+    let (main, side) = if body.width >= 90 && app.ui.side_panel {
+        let list = u16::from(app.ui.list_width);
+        let [main, side] = Layout::horizontal([
+            Constraint::Percentage(list),
+            Constraint::Percentage(100 - list),
+        ])
+        .areas(body);
         (main, Some(side))
     } else {
         (split_lyrics_panel(f, app, body), None)
     };
-    let vis_height = if body.height >= 18 {
+    let vis_height = if body.height >= 18 && app.ui.visualizer {
         (body.height / 4).clamp(5, 9)
     } else {
         0
@@ -201,7 +230,9 @@ fn draw_panels(f: &mut Frame, app: &mut App, area: Rect) {
     if let Some(side) = side {
         draw_panel_side(f, app, side);
     }
-    draw_panel_footer(f, app, foot);
+    if foot_h > 0 {
+        draw_panel_footer(f, app, foot);
+    }
 }
 
 /* Layouts 2 and 3: the `L` lyrics panel. Takes its share off the right of
@@ -211,9 +242,12 @@ fn split_lyrics_panel(f: &mut Frame, app: &mut App, area: Rect) -> Rect {
     if !app.lyrics_panel || area.width < 70 {
         return area;
     }
-    let [list, side] =
-        Layout::horizontal([Constraint::Min(40), Constraint::Percentage(40)]).areas(area);
-    let block = panel_block();
+    let [list, side] = Layout::horizontal([
+        Constraint::Min(40),
+        Constraint::Percentage(u16::from(app.ui.lyrics_width)),
+    ])
+    .areas(area);
+    let block = panel_block(app);
     let inner = block.inner(side).inner(Margin::new(1, 0));
     f.render_widget(block, side);
     draw_lyrics(f, app, inner, LyricsLayout::Side);
@@ -242,11 +276,12 @@ fn draw_dock(f: &mut Frame, app: &mut App, area: Rect) {
     } else {
         0
     };
+    let foot_h = u16::from(app.ui.status_bar);
     let [tabs, list, band, foot] = Layout::vertical([
         Constraint::Length(1),
         Constraint::Min(3),
         Constraint::Length(band_h),
-        Constraint::Length(1),
+        Constraint::Length(foot_h),
     ])
     .areas(area);
     draw_panel_tabs(f, app, tabs);
@@ -265,12 +300,14 @@ fn draw_dock(f: &mut Frame, app: &mut App, area: Rect) {
         let list = split_lyrics_panel(f, app, list);
         draw_view(f, app, list);
     }
-    draw_panel_footer(f, app, foot);
+    if foot_h > 0 {
+        draw_panel_footer(f, app, foot);
+    }
 }
 
 fn draw_dock_band(f: &mut Frame, app: &mut App, area: Rect) {
     // the visualizer gets its own box on the right when there is room
-    let (area, vis) = if area.width >= 90 {
+    let (area, vis) = if area.width >= 90 && app.ui.visualizer {
         let [band, vis] =
             Layout::horizontal([Constraint::Min(40), Constraint::Length(area.width / 4)])
                 .areas(area);
@@ -281,7 +318,7 @@ fn draw_dock_band(f: &mut Frame, app: &mut App, area: Rect) {
     if let Some(vis) = vis {
         draw_visualizer(f, app, vis);
     }
-    let block = panel_block();
+    let block = panel_block(app);
     let inner = block.inner(area).inner(Margin::new(1, 0));
     f.render_widget(block, area);
     if inner.is_empty() {
@@ -369,7 +406,7 @@ fn dock_controls(app: &App) -> Line<'static> {
 }
 
 fn draw_panel_player(f: &mut Frame, app: &App, area: Rect) {
-    let block = panel_block();
+    let block = panel_block(app);
     let inner = block.inner(area);
     f.render_widget(block, area);
     if inner.width < 4 || inner.height == 0 {
@@ -520,7 +557,7 @@ fn draw_panel_side(f: &mut Frame, app: &mut App, area: Rect) {
     let [lyrics, cover] =
         Layout::vertical([Constraint::Min(3), Constraint::Length(cover_rows)]).areas(area);
 
-    let block = panel_block();
+    let block = panel_block(app);
     let inner = block.inner(lyrics).inner(Margin::new(1, 0));
     f.render_widget(block, lyrics);
     draw_lyrics(f, app, inner, LyricsLayout::Side);
@@ -528,7 +565,7 @@ fn draw_panel_side(f: &mut Frame, app: &mut App, area: Rect) {
     if cover_rows == 0 {
         return;
     }
-    let block = panel_block();
+    let block = panel_block(app);
     let inner = block.inner(cover);
     f.render_widget(block, cover);
     let id = app
@@ -550,7 +587,7 @@ fn draw_panel_side(f: &mut Frame, app: &mut App, area: Rect) {
 }
 
 fn draw_visualizer(f: &mut Frame, app: &App, area: Rect) {
-    let block = panel_block();
+    let block = panel_block(app);
     let inner = block.inner(area).inner(Margin::new(1, 0));
     f.render_widget(block, area);
     if inner.width < 3 || inner.height == 0 {
@@ -950,6 +987,7 @@ fn draw_tracks(f: &mut Frame, app: &mut App, area: Rect, view: View) {
     };
     let rows = app.visible_rows();
     let mut block = Block::bordered()
+        .border_type(list_border(app))
         .title(format!(
             "{title}({}) ",
             count_label(rows.len(), tracks.len())
@@ -1013,6 +1051,7 @@ fn clipped(text: &str, width: usize) -> String {
 
 fn draw_queue_sidebar(f: &mut Frame, app: &App, area: Rect) {
     let mut block = Block::bordered()
+        .border_type(list_border(app))
         .title(format!(" Queue ({}) ", app.queue.len()))
         .border_style(Style::new().fg(app.accent));
     if let Some(h) = hints(&[("gq", "full queue")], area.width) {
@@ -1091,6 +1130,7 @@ fn draw_history(f: &mut Frame, app: &mut App, area: Rect, most_played: bool) {
         " Recently Played "
     };
     let mut block = Block::bordered()
+        .border_type(list_border(app))
         .title(format!("{title}({}) ", entries.len()))
         .border_style(Style::new().fg(app.accent));
     if !entries.is_empty() {
@@ -1207,6 +1247,7 @@ fn draw_open_playlist(f: &mut Frame, app: &mut App, area: Rect, name: &str) {
     };
     let rows = app.visible_rows();
     let mut block = Block::bordered()
+        .border_type(list_border(app))
         .title(format!(
             " {name} ({}) ",
             count_label(rows.len(), tracks.len())
@@ -1262,6 +1303,7 @@ fn draw_playlists(f: &mut Frame, app: &mut App, area: Rect) {
 
     let rows = app.visible_rows();
     let mut block = Block::bordered()
+        .border_type(list_border(app))
         .title(format!(
             " Playlists ({}) ",
             count_label(rows.len(), app.store.playlists.len())
@@ -1288,7 +1330,10 @@ fn draw_playlists(f: &mut Frame, app: &mut App, area: Rect) {
             &["", "No matches."]
         };
         empty_hint(f, block, left, hint);
-        let b = Block::bordered().title(" Preview ").border_style(dim());
+        let b = Block::bordered()
+            .border_type(list_border(app))
+            .title(" Preview ")
+            .border_style(dim());
         f.render_widget(b, right);
         return;
     }
@@ -1336,7 +1381,10 @@ fn draw_playlists(f: &mut Frame, app: &mut App, area: Rect) {
     );
 
     let sel = app.selected();
-    let preview_block = Block::bordered().title(" Preview ").border_style(dim());
+    let preview_block = Block::bordered()
+        .border_type(list_border(app))
+        .title(" Preview ")
+        .border_style(dim());
     match app
         .playlist_name(sel)
         .and_then(|n| app.store.playlists.get(&n))
@@ -3572,6 +3620,46 @@ mod tests {
     }
 
     #[test]
+    fn ui_options_shape_panel_layouts() {
+        let draw = |app: &mut App| {
+            let mut term = Terminal::new(TestBackend::new(120, 32)).unwrap();
+            term.draw(|f| draw(f, app)).unwrap();
+            screen(&term)
+        };
+        for layout in [2, 3] {
+            let mut app = panel_app();
+            app.layout = layout;
+            let base = draw(&mut app);
+            assert!(base.iter().any(|l| l.contains('┌')), "plain corners");
+
+            app.ui.border = crate::config::Border::Rounded;
+            let rounded = draw(&mut app);
+            assert!(rounded.iter().any(|l| l.contains('╭')), "layout {layout}");
+            assert!(!rounded.iter().any(|l| l.contains('┌')), "layout {layout}");
+
+            app.ui.border = crate::config::Border::Double;
+            assert!(draw(&mut app).iter().any(|l| l.contains('╔')));
+
+            app.ui.border = crate::config::Border::Plain;
+            app.ui.status_bar = false;
+            let no_bar = draw(&mut app);
+            assert_ne!(base.last(), no_bar.last(), "layout {layout}: status bar");
+
+            app.ui.visualizer = false;
+            let all = draw(&mut app).join("\n");
+            assert!(!all.contains('█') && !all.contains('▁'), "layout {layout}");
+        }
+
+        let mut app = panel_app();
+        let wide = draw(&mut app);
+        app.ui.side_panel = false;
+        assert_ne!(wide, draw(&mut app), "side panel hidden");
+        app.ui.side_panel = true;
+        app.ui.list_width = 50;
+        assert_ne!(wide, draw(&mut app), "list width");
+    }
+
+    #[test]
     fn dock_layout_survives_any_size() {
         for (w, h) in [
             (120, 32),
@@ -3903,6 +3991,7 @@ mod tests {
 
         let (tx, _rx) = mpsc::channel();
         let mut app = App::new(tx);
+        app.store.playlists.clear(); // drop the scanned local-files playlist
         let t = |id: &str, title: &str| Track {
             id: id.into(),
             title: title.into(),
