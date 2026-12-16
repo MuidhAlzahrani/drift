@@ -7,9 +7,9 @@
   ·
   <a href="CHANGELOG.md">Changelog</a>
   ·
-  <a href="docs/usage.md">Docs</a>
+  <a href="https://drift-hq.github.io/drift-book/user-guide/">User Guide</a>
   ·
-  <a href="docs/troubleshooting.md">Troubleshooting</a>
+  <a href="https://drift-hq.github.io/drift-book/user-guide/troubleshooting.html">Troubleshooting</a>
 </p>
 
 [![Release](https://img.shields.io/github/v/release/socatlolmeow/drift?style=flat-square)](https://github.com/socatlolmeow/drift/releases/latest)
@@ -51,7 +51,7 @@ drift "daft punk"
 
 ## Installation
 
-Drift needs [mpv](https://mpv.io/) for playback and [yt-dlp](https://github.com/yt-dlp/yt-dlp) for audio streams. Run `drift --check` to see if either is missing. More detail is in [docs/installation.md](docs/installation.md).
+Drift needs [mpv](https://mpv.io/) for playback and [yt-dlp](https://github.com/yt-dlp/yt-dlp) for audio streams. Run `drift --check` to see if either is missing. For every option in detail, see [Installing Drift](https://drift-hq.github.io/drift-book/user-guide/install.html) in the User Guide.
 
 ### Linux
 
@@ -140,19 +140,26 @@ This puts `drift` in `~/.cargo/bin/`, which is on your `$PATH` if you installed 
 
 ## Documentation
 
+Everything about using Drift is in **[The Drift User Guide](https://drift-hq.github.io/drift-book/user-guide/)**. New to Drift? Start with [Your First Five Minutes](https://drift-hq.github.io/drift-book/user-guide/first-five-minutes.html).
+
 | I want to... | Read |
 | --- | --- |
-| Install Drift | [Installation](docs/installation.md) |
-| Learn the keys, commands and views | [Using Drift](docs/usage.md) |
-| Change layouts, lyrics or cover art | [Layouts, lyrics and cover art](docs/display.md) |
-| Edit `config.toml`, rebind keys, set downloads | [Configuration](docs/configuration.md) |
-| Set up media keys, Waybar, Discord, Last.fm or ListenBrainz | [Integrations](docs/integrations.md) |
-| Run a program on song change | [Event hooks](docs/hooks.md) |
-| Fix something that doesn't work | [Troubleshooting](docs/troubleshooting.md) |
+| Install Drift | [Installing Drift](https://drift-hq.github.io/drift-book/user-guide/install.html) |
+| Find how to do a specific task | [How Do I…?](https://drift-hq.github.io/drift-book/user-guide/how-do-i.html) |
+| Learn the keys | [Cheat Sheet](https://drift-hq.github.io/drift-book/user-guide/cheat-sheet.html) |
+| Change layouts, lyrics or cover art | [Layouts and Colors](https://drift-hq.github.io/drift-book/user-guide/layouts.html) |
+| Edit `config.toml` | [The Settings File](https://drift-hq.github.io/drift-book/user-guide/config.html) |
+| Rebind keys | [Changing Keys](https://drift-hq.github.io/drift-book/user-guide/custom-keys.html) |
+| Set up media keys or Waybar | [Media Keys, Waybar and System Controls](https://drift-hq.github.io/drift-book/user-guide/media-keys.html) |
+| Connect Discord, Last.fm or ListenBrainz | [Discord](https://drift-hq.github.io/drift-book/user-guide/discord.html), [Last.fm](https://drift-hq.github.io/drift-book/user-guide/lastfm.html), [ListenBrainz](https://drift-hq.github.io/drift-book/user-guide/listenbrainz.html) |
+| Run a program on song change | [Running Programs with Hooks](https://drift-hq.github.io/drift-book/user-guide/hooks.html) |
+| Fix something that doesn't work | [Troubleshooting](https://drift-hq.github.io/drift-book/user-guide/troubleshooting.html) |
+
+Working on Drift's code? Read [The Drift Developer Guide](https://drift-hq.github.io/drift-book/developer-guide/).
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [LLM policy](LLM_POLICY.md) first. Then:
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [LLM policy](LLM_POLICY.md) first. The [Developer Guide](https://drift-hq.github.io/drift-book/developer-guide/) explains how Drift works inside and walks through common changes. Then:
 
 ```sh
 cargo build
