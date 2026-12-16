@@ -62,9 +62,11 @@ fn square_cover(image: DynamicImage) -> RgbImage {
         .to_rgb8()
 }
 
-/// Tiny copy of the cover, used when the terminal can't show real images.
+/// Small copy of the cover, used when the terminal can't show real images.
+/// Drawn as 2x2 quadrant blocks per cell, so it needs about four pixels per
+/// cell: 512 is plenty even for a cover filling a large terminal.
 pub fn thumbnail(image: &RgbImage) -> RgbImage {
-    image::imageops::resize(image, 128, 128, FilterType::Triangle)
+    image::imageops::resize(image, 512, 512, FilterType::Lanczos3)
 }
 
 pub fn supports_protocol(protocol: ProtocolType) -> bool {
