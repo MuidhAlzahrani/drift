@@ -154,7 +154,7 @@ Press `:` to open the command line. Most commands have short aliases (`:vol`, `:
 | `:scan` | rescan the music folder for local songs |
 | `:results` `:queue` `:playlists` `:recent` `:mostplayed` | switch view |
 | `:lyrics` | toggle the lyrics panel |
-| `:layout [1\|2]` | switch the screen layout, or toggle without an argument (also `Ctrl-L`) |
+| `:layout [1\|2\|3]` | switch the screen layout, or cycle without an argument (also `Ctrl-L`) |
 | `:help` | open the help |
 | `:quit` | quit |
 

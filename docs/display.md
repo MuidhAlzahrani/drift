@@ -2,7 +2,7 @@
 
 ## Layouts
 
-Drift has two screen layouts. Switch with `:layout 1`, `:layout 2` or `Ctrl-L` (which toggles), or pick the one you start with using `layout = 2` under `[ui]` in `config.toml`. A switch made while running lasts until you quit.
+Drift has three screen layouts. Switch with `:layout 1`, `:layout 2`, `:layout 3` or `Ctrl-L` (which cycles through them), or pick the one you start with using `layout = 3` under `[ui]` in `config.toml`. A switch made while running lasts until you quit.
 
 **Layout 1** is the classic one: tabs on top, a list in the middle and the player bar at the bottom.
 
@@ -18,7 +18,17 @@ Drift has two screen layouts. Switch with `:layout 1`, `:layout 2` or `Ctrl-L` (
 > [!NOTE]
 > This layout is highly inspired by [`rmpc`](https://github.com/mierak/rmpc).
 
-The right column needs a window at least 90 columns wide and the visualizer at least 18 rows tall; narrower or shorter windows drop them. By default the visualizer is an animation that follows the play state, not an analysis of the audio. To show real audio levels, install [cava](https://github.com/karlstav/cava) and set `enabled = true` under `[visualizer]` in `config.toml`. Drift starts cava with a generated config at `cava.conf` in its config directory, and cava listens to your system audio, so the bars also react to other programs. If cava is missing or stops, Drift shows a message and goes back to the animation. The fullscreen lyrics views (`F`) look the same in both layouts, and `Q` and `L` only apply to layout 1.
+The right column needs a window at least 90 columns wide and the visualizer at least 18 rows tall; narrower or shorter windows drop them. By default the visualizer is an animation that follows the play state, not an analysis of the audio. To show real audio levels, install [cava](https://github.com/karlstav/cava) and set `enabled = true` under `[visualizer]` in `config.toml`. Drift starts cava with a generated config at `cava.conf` in its config directory, and cava listens to your system audio, so the bars also react to other programs. If cava is missing or stops, Drift shows a message and goes back to the animation. The fullscreen lyrics views (`F`) look the same in every layout, and `Q` only applies to layout 1. `L` opens a lyrics panel next to the list in every layout (layout 2 already shows lyrics in its right column when the window is 90 columns wide, so there `L` only matters in narrower windows).
+
+### Layout 3: the dock
+
+Layout 3 gives the whole screen to the list and docks a wide now-playing band along the bottom:
+
+- the tab bar and the list of the open tab, full width
+- a band with the cover art on the left, then the title, artist, progress bar and a controls line (play state, shuffle, repeat, sleep timer, volume), and the visualizer on the right
+- the same status bar as layout 2
+
+The band needs a window at least 60 columns wide and 22 rows tall, and the visualizer 90 columns. Smaller windows get the layout 2 player bar above the list. `L` opens a lyrics panel on the right of the list (needs 70 columns), and `F` opens fullscreen lyrics.
 
 ## Lyrics and cover art
 
