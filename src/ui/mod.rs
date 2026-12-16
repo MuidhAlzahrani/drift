@@ -9,9 +9,9 @@ use ratatui::Frame;
 use crate::app::{
     App, Level, LyricsState, MenuAction, Mode, PlayState, SearchKind, SixelImage, View, NO_KEY,
 };
-use crate::lyrics::Lyrics;
-use crate::model::{fmt_time, Track};
-use crate::store::LIKED_SONGS;
+use crate::media::lyrics::Lyrics;
+use crate::data::model::{fmt_time, Track};
+use crate::data::store::LIKED_SONGS;
 use ratatui_image::picker::ProtocolType;
 use ratatui_image::{Resize, StatefulImage};
 
@@ -250,10 +250,10 @@ fn draw_panel_player(f: &mut Frame, app: &App, area: Rect) {
         Span::raw(" "),
         Span::styled(
             match app.repeat {
-                crate::model::RepeatMode::Off => "↻".to_string(),
+                crate::data::model::RepeatMode::Off => "↻".to_string(),
                 m => format!("↻ {}", m.label()),
             },
-            if app.repeat == crate::model::RepeatMode::Off {
+            if app.repeat == crate::data::model::RepeatMode::Off {
                 dim()
             } else {
                 on
@@ -1274,10 +1274,10 @@ fn draw_now_playing(f: &mut Frame, app: &App, area: Rect) {
         Span::raw("  "),
         Span::styled(
             match app.repeat {
-                crate::model::RepeatMode::Off => "↻".to_string(),
+                crate::data::model::RepeatMode::Off => "↻".to_string(),
                 m => format!("↻ {}", m.label()),
             },
-            if app.repeat != crate::model::RepeatMode::Off {
+            if app.repeat != crate::data::model::RepeatMode::Off {
                 on
             } else {
                 dim()
@@ -3217,7 +3217,7 @@ mod tests {
     #[test]
     fn active_lyric_gets_fullscreen_spotlight() {
         let lyrics = Lyrics {
-            lines: crate::lyrics::parse_lrc(
+            lines: crate::media::lyrics::parse_lrc(
                 "[00:00.00]first line\n[00:10.00]current line\n[00:20.00]third line",
             ),
             synced: true,
@@ -3441,7 +3441,7 @@ mod tests {
         app.duration = 90.0;
         app.lyrics_id = Some("aaaaaaaaaaa".into());
         app.lyrics = LyricsState::Ready(Lyrics {
-            lines: crate::lyrics::parse_lrc("[00:00.00]First lyric\n[00:10.00]Second lyric"),
+            lines: crate::media::lyrics::parse_lrc("[00:00.00]First lyric\n[00:10.00]Second lyric"),
             synced: true,
         });
         app.cover_id = Some("aaaaaaaaaaa".into());
@@ -3515,7 +3515,7 @@ mod tests {
 
         app.lyrics = LyricsState::Ready(Lyrics {
             lines: (0..30)
-                .map(|i| crate::lyrics::Line {
+                .map(|i| crate::media::lyrics::Line {
                     at: 0.0,
                     text: format!("Verse {i}"),
                 })
@@ -3574,7 +3574,7 @@ mod tests {
         assert!(app.mode == Mode::Normal);
 
         app.lyrics = LyricsState::Ready(Lyrics {
-            lines: vec![crate::lyrics::Line {
+            lines: vec![crate::media::lyrics::Line {
                 at: 0.0,
                 text: "Original layout".into(),
             }],

@@ -1,9 +1,9 @@
 use anyhow::Result;
 
 use super::{App, AppEvent, View};
-use crate::command::DownloadTarget;
-use crate::model::Track;
-use crate::{download, local, player};
+use crate::app::command::DownloadTarget;
+use crate::data::model::Track;
+use crate::media::{download, local, player};
 
 impl App {
     pub(super) fn download_tracks(&self, target: DownloadTarget) -> Result<Vec<Track>, String> {

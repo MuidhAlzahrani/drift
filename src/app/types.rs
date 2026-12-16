@@ -4,12 +4,12 @@ use std::time::Instant;
 
 use anyhow::Result;
 
-use crate::download;
-use crate::lyrics::Lyrics;
-use crate::model::{Collection, Track};
-use crate::mpris::Cmd;
-use crate::player::{self, PlayerEvent};
-use crate::ytmusic::Page;
+use crate::media::download;
+use crate::media::lyrics::Lyrics;
+use crate::data::model::{Collection, Track};
+use crate::integrations::mpris::Cmd;
+use crate::media::player::{self, PlayerEvent};
+use crate::media::ytmusic::Page;
 
 pub enum AppEvent {
     Player(u64, PlayerEvent),

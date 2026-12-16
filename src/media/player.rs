@@ -417,7 +417,7 @@ fn download_component(text: &str) -> String {
 }
 
 fn download_command(
-    track: &crate::model::Track,
+    track: &crate::data::model::Track,
     audio: &Audio,
     dir: &std::path::Path,
 ) -> Result<Command, String> {
@@ -457,7 +457,7 @@ fn download_command(
 }
 
 pub fn download_track(
-    track: &crate::model::Track,
+    track: &crate::data::model::Track,
     audio: &Audio,
     dir: &std::path::Path,
 ) -> Result<(), String> {
@@ -754,8 +754,8 @@ fn parse_event(v: &Value) -> Option<PlayerEvent> {
 mod tests {
     use super::*;
 
-    fn download_test_track() -> crate::model::Track {
-        crate::model::Track {
+    fn download_test_track() -> crate::data::model::Track {
+        crate::data::model::Track {
             id: "dQw4w9WgXcQ".into(),
             title: "Song".into(),
             artist: "Artist".into(),
@@ -842,7 +842,7 @@ mod tests {
         let mut track = download_test_track();
         track.artist = "../../%(title)s\\Artist".into();
         track.title = " /evil:\"*?<>|\n\0%(id)s ".into();
-        let output = |track: &crate::model::Track| {
+        let output = |track: &crate::data::model::Track| {
             download_command(track, &Audio::default(), std::path::Path::new("music"))
                 .unwrap()
                 .get_args()

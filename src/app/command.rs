@@ -1,4 +1,4 @@
-use crate::model::{parse_clock, RepeatMode};
+use crate::data::model::{parse_clock, RepeatMode};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Amount {

@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Value};
 
-use crate::model::{is_valid_id, parse_clock, Collection, Track};
+use crate::data::model::{is_valid_id, parse_clock, Collection, Track};
 
 const ENDPOINT: &str = "https://music.youtube.com/youtubei/v1/search?prettyPrint=false";
 const BROWSE_ENDPOINT: &str = "https://music.youtube.com/youtubei/v1/browse?prettyPrint=false";
@@ -589,7 +589,7 @@ fn ytdlp_entries(target: &str) -> Result<Vec<Track>> {
     ])
     .arg(target)
     .stdin(Stdio::null());
-    let out = crate::player::run_ytdlp(crate::sys::no_window(&mut cmd), YTDLP_TIMEOUT)
+    let out = crate::media::player::run_ytdlp(crate::sys::no_window(&mut cmd), YTDLP_TIMEOUT)
         .map_err(anyhow::Error::msg)?;
 
     let tracks = parse_ytdlp_lines(&String::from_utf8_lossy(&out.stdout));

@@ -6,8 +6,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::{anyhow, Context, Result};
 use serde::{Deserialize, Serialize};
 
-use crate::model::{is_valid_id, Track};
-use crate::store::{state_base, write_atomic};
+use crate::data::model::{is_valid_id, Track};
+use crate::data::store::{state_base, write_atomic};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HistoryEntry {

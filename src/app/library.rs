@@ -1,10 +1,10 @@
 use anyhow::Result;
 
 use super::{App, View};
-use crate::hooks::Event;
-use crate::local;
-use crate::model::Track;
-use crate::store::LIKED_SONGS;
+use crate::integrations::hooks::Event;
+use crate::media::local;
+use crate::data::model::Track;
+use crate::data::store::LIKED_SONGS;
 
 impl App {
     /// Rebuild the local playlist from the music folder and keep the cursor valid.

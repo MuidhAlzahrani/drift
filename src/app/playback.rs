@@ -1,6 +1,6 @@
 use super::{App, PlayState, View};
-use crate::command::Amount;
-use crate::model::Track;
+use crate::app::command::Amount;
+use crate::data::model::Track;
 
 impl App {
     pub(super) fn play_index(&mut self, i: usize) {

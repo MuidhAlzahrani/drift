@@ -1,7 +1,7 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
 use super::{is_ctrl, matching_rows, App, Mode, View};
-use crate::filter::Query;
+use crate::data::filter::Query;
 
 impl App {
     pub fn filterable(&self) -> bool {

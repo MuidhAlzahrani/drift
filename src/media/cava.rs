@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use crate::config::Visualizer;
-use crate::store::{write_atomic, Store};
+use crate::data::store::{write_atomic, Store};
 
 const RANGE: f32 = 1000.0;
 

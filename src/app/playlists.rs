@@ -1,5 +1,5 @@
 use super::{App, View};
-use crate::store::LIKED_SONGS;
+use crate::data::store::LIKED_SONGS;
 
 impl App {
     pub(super) fn save_playlist(&mut self, name: &str, force: bool) {

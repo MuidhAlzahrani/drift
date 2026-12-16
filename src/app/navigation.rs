@@ -1,6 +1,6 @@
 use super::App;
-use crate::command::Amount;
-use crate::model::RepeatMode;
+use crate::app::command::Amount;
+use crate::data::model::RepeatMode;
 
 impl App {
     pub(super) fn next(&mut self) {

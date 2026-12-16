@@ -1,9 +1,9 @@
 use std::collections::HashSet;
 
 use super::{App, AppEvent, LyricsState, View, FIRST_PAGE};
-use crate::cover;
-use crate::hooks::Event;
-use crate::model::Track;
+use crate::media::cover;
+use crate::integrations::hooks::Event;
+use crate::data::model::Track;
 
 impl App {
     pub fn on_event(&mut self, ev: AppEvent) {

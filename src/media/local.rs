@@ -13,8 +13,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{OnceLock, RwLock};
 
 use crate::config::{Audio, Local};
-use crate::model::{is_valid_id, Track};
-use crate::store::Store;
+use crate::data::model::{is_valid_id, Track};
+use crate::data::store::Store;
 
 /// Ids of files without a YouTube id start with this.
 const LOCAL_PREFIX: &str = "_L";

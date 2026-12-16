@@ -1,3 +1,4 @@
+pub mod command;
 mod command_line;
 mod downloads;
 mod engine;
@@ -31,7 +32,7 @@ pub use types::{
 use std::collections::HashSet;
 use std::sync::mpsc::Sender;
 
-use crate::cava::Cava;
+use crate::media::cava::Cava;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use ratatui::crossterm::event::{KeyEvent, KeyModifiers};
@@ -40,17 +41,17 @@ use ratatui_image::picker::Picker;
 use ratatui_image::protocol::StatefulProtocol;
 
 use crate::config::{self, Audio, Config};
-use crate::discord::Discord;
-use crate::history::History;
-use crate::hooks::{Event, Hooks};
-use crate::keys::{Key, Keymap};
-use crate::local;
-use crate::model::{Collection, RepeatMode, Track};
-use crate::mpris::Mpris;
-use crate::player::Player;
-use crate::scrobble::Scrobbler;
-use crate::session::Session;
-use crate::store::Store;
+use crate::integrations::discord::Discord;
+use crate::data::history::History;
+use crate::integrations::hooks::{Event, Hooks};
+use crate::config::keys::{Key, Keymap};
+use crate::media::local;
+use crate::data::model::{Collection, RepeatMode, Track};
+use crate::integrations::mpris::Mpris;
+use crate::media::player::Player;
+use crate::integrations::scrobble::Scrobbler;
+use crate::data::session::Session;
+use crate::data::store::Store;
 
 const FIRST_PAGE: usize = 20;
 const NEXT_PAGE: usize = 10;

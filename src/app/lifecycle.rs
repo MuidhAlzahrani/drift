@@ -3,9 +3,9 @@ use std::time::Instant;
 use anyhow::Result;
 
 use super::{App, Level, Mode, PlayState, Status};
-use crate::hooks::{Context, Event};
-use crate::model::Track;
-use crate::session::Session;
+use crate::integrations::hooks::{Context, Event};
+use crate::data::model::Track;
+use crate::data::session::Session;
 
 impl App {
     pub(super) fn hook_context(&self, track: Option<&Track>) -> Context {

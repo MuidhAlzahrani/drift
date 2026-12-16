@@ -29,7 +29,7 @@ mod imp {
 
     use super::Cmd;
     use crate::app::PlayState;
-    use crate::model::Track;
+    use crate::data::model::Track;
 
     pub struct Mpris {
         /* declared first so it is dropped before the window it is bound to */
@@ -170,7 +170,7 @@ mod imp {
 mod imp {
     use super::Cmd;
     use crate::app::PlayState;
-    use crate::model::Track;
+    use crate::data::model::Track;
 
     pub struct Mpris;
 

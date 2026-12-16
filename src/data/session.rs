@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use anyhow::{anyhow, Result};
 use serde::{Deserialize, Serialize};
 
-use crate::model::{is_valid_id, Track};
-use crate::store::write_atomic;
+use crate::data::model::{is_valid_id, Track};
+use crate::data::store::write_atomic;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -17,7 +17,7 @@ pub struct Session {
 
 impl Session {
     fn path() -> Result<PathBuf> {
-        let dir = crate::store::state_base()
+        let dir = crate::data::store::state_base()
             .ok_or_else(|| anyhow!("cannot determine state directory"))?;
         Ok(dir.join("drift").join("session.json"))
     }

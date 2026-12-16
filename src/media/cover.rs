@@ -4,7 +4,7 @@ use std::time::Duration;
 use image::{imageops::FilterType, DynamicImage, RgbImage};
 use ratatui_image::picker::ProtocolType;
 
-use crate::model::is_valid_id;
+use crate::data::model::is_valid_id;
 
 const COVER_SIZE: u32 = 1000;
 

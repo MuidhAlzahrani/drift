@@ -1,8 +1,8 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
 use super::{is_ctrl, App, AppEvent, LyricsState, Mode, PlayState};
-use crate::command::{Amount, DownloadTarget};
-use crate::{cover, lyrics};
+use crate::app::command::{Amount, DownloadTarget};
+use crate::media::{cover, lyrics};
 
 impl App {
     pub(super) fn open_help(&mut self) {

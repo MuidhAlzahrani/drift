@@ -7,7 +7,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use crate::config::Hook;
-use crate::model::Track;
+use crate::data::model::Track;
 use crate::sys;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(50);

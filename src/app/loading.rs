@@ -1,7 +1,7 @@
 use anyhow::Result;
 
 use super::{App, AppEvent, View, LOAD_AHEAD, NEXT_PAGE};
-use crate::ytmusic::{self, Page};
+use crate::media::ytmusic::{self, Page};
 
 impl App {
     pub(super) fn go_similar(&mut self) {

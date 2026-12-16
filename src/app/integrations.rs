@@ -1,6 +1,6 @@
 use super::{App, PlayState};
-use crate::command::Amount;
-use crate::mpris::Cmd;
+use crate::app::command::Amount;
+use crate::integrations::mpris::Cmd;
 
 impl App {
     pub(super) fn on_media(&mut self, cmd: Cmd) {

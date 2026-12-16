@@ -15,9 +15,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::app::PlayState;
 use crate::config::Config;
-use crate::model::Track;
-use crate::store::{state_base, write_atomic};
-use crate::{lastfm, listenbrainz};
+use crate::data::model::Track;
+use crate::data::store::{state_base, write_atomic};
+use crate::integrations::{lastfm, listenbrainz};
 
 const UA: &str = concat!("drift/", env!("CARGO_PKG_VERSION"));
 pub const TIMEOUT: Duration = Duration::from_secs(10);

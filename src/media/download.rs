@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use crate::model::Track;
+use crate::data::model::Track;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Summary {

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{anyhow, Context, Result};
 use serde::{Deserialize, Serialize};
 
-use crate::model::Track;
+use crate::data::model::Track;
 
 /// Name of the playlist that holds the songs the user has liked.
 pub const LIKED_SONGS: &str = "Liked Songs";

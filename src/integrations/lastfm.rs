@@ -11,8 +11,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::config::Lastfm as LastfmConfig;
-use crate::scrobble::{build_agent, ApiError, Backend, Scrobble, TIMEOUT};
-use crate::store::Store;
+use crate::integrations::scrobble::{build_agent, ApiError, Backend, Scrobble, TIMEOUT};
+use crate::data::store::Store;
 
 const API_URL: &str = "https://ws.audioscrobbler.com/2.0/";
 const AUTH_URL: &str = "https://www.last.fm/api/auth/";

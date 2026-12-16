@@ -1,8 +1,8 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use super::{App, Mode, SearchKind, View};
-use crate::command::{Amount, DownloadTarget};
-use crate::keys::{Action, Key, Lookup};
+use crate::app::command::{Amount, DownloadTarget};
+use crate::config::keys::{Action, Key, Lookup};
 
 impl App {
     pub fn on_key(&mut self, key: KeyEvent) {

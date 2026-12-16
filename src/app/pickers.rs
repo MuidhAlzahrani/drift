@@ -4,9 +4,9 @@ use anyhow::Result;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
 use super::{App, AppEvent, Mode, View};
-use crate::command::DownloadTarget;
-use crate::model::Track;
-use crate::ytmusic::{self, Kind, Page};
+use crate::app::command::DownloadTarget;
+use crate::data::model::Track;
+use crate::media::ytmusic::{self, Kind, Page};
 
 impl App {
     pub(super) fn go_to_artist(&mut self) {

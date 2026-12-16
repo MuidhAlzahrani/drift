@@ -1,3 +1,6 @@
+pub mod keys;
+pub mod setup;
+
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -8,10 +11,10 @@ use ratatui::style::Color;
 use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer};
 
-use crate::keys::{Keymap, Keys};
-use crate::model::{RepeatMode, Track};
-use crate::session::Session;
-use crate::store::{write_atomic, Store};
+use crate::config::keys::{Keymap, Keys};
+use crate::data::model::{RepeatMode, Track};
+use crate::data::session::Session;
+use crate::data::store::{write_atomic, Store};
 
 fn deserialize_color<'de, D>(deserializer: D) -> Result<Color, D::Error>
 where

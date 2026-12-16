@@ -1,5 +1,5 @@
 use super::{App, Mode, PlayState, View};
-use crate::model::Track;
+use crate::data::model::Track;
 
 impl App {
     pub(super) fn play_next(&mut self, t: Track) {

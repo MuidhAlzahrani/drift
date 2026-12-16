@@ -4,16 +4,16 @@ use std::time::Instant;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::{App, AppEvent, Level, MenuAction, Mode, PlayState, Sleep, View};
-use crate::command::{Amount, DownloadTarget};
+use crate::app::command::{Amount, DownloadTarget};
 use crate::config::Audio;
-use crate::download;
-use crate::keys::Keymap;
-use crate::model::{RepeatMode, Track};
-use crate::player::PlayerEvent;
-use crate::store::LIKED_SONGS;
-use crate::ytmusic::Page;
+use crate::media::download;
+use crate::config::keys::Keymap;
+use crate::data::model::{RepeatMode, Track};
+use crate::media::player::PlayerEvent;
+use crate::data::store::LIKED_SONGS;
+use crate::media::ytmusic::Page;
 
-use crate::keys::Keys;
+use crate::config::keys::Keys;
 use std::sync::mpsc;
 
 fn track(id: &str, title: &str) -> Track {

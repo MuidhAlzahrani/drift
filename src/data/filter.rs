@@ -1,4 +1,4 @@
-use crate::model::Track;
+use crate::data::model::Track;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Query {

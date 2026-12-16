@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use super::{App, PlayState, Sleep};
-use crate::command::SleepArg;
+use crate::app::command::SleepArg;
 
 impl App {
     pub(super) fn set_sleep(&mut self, arg: SleepArg) {

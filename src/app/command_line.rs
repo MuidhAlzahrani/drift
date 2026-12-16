@@ -1,8 +1,8 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
 use super::{is_ctrl, App, Mode, SearchKind, View};
-use crate::command::{self, Command, COMMAND_NAMES};
-use crate::ytmusic::Kind;
+use crate::app::command::{self, Command, COMMAND_NAMES};
+use crate::media::ytmusic::Kind;
 
 impl App {
     pub(super) fn enter_command_mode(&mut self) {

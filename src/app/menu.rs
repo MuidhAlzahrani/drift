@@ -1,7 +1,7 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
 use super::{is_ctrl, menu_item, App, MenuAction, MenuItem, Mode, View, NO_KEY};
-use crate::command::DownloadTarget;
+use crate::app::command::DownloadTarget;
 
 impl App {
     /// `G`: open the context menu for whatever is highlighted.

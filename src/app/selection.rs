@@ -1,7 +1,7 @@
 use ratatui::widgets::TableState;
 
 use super::{App, View};
-use crate::model::Track;
+use crate::data::model::Track;
 
 impl App {
     pub fn len_of(&self, v: View) -> usize {

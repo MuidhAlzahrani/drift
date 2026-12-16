@@ -12,8 +12,8 @@ use ratatui::widgets::{Block, BorderType, Padding, Paragraph};
 use ratatui::{DefaultTerminal, Frame};
 
 use crate::config::{Artist, Audio, Config, Discord, Lastfm, Listenbrainz, Playback, Ui};
-use crate::lastfm::{self, LoginTicket};
-use crate::store::{write_atomic, Store};
+use crate::integrations::lastfm::{self, LoginTicket};
+use crate::data::store::{write_atomic, Store};
 use crate::sys;
 
 const DEFAULT_VOLUME: u8 = 80;

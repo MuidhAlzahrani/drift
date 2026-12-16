@@ -1,10 +1,10 @@
 use anyhow::Result;
 
 use super::{App, AppEvent, PlayState, Sleep};
-use crate::hooks::Event;
-use crate::local;
-use crate::model::{RepeatMode, Track};
-use crate::player::{self, Player, PlayerEvent};
+use crate::integrations::hooks::Event;
+use crate::media::local;
+use crate::data::model::{RepeatMode, Track};
+use crate::media::player::{self, Player, PlayerEvent};
 
 impl App {
     pub(super) fn ensure_player(&mut self) -> Result<&mut Player> {

@@ -1,7 +1,7 @@
 use ratatui_image::picker::Picker;
 
 use super::{App, Mode, View};
-use crate::cover;
+use crate::media::cover;
 
 impl App {
     pub(super) fn set_view(&mut self, v: View) {

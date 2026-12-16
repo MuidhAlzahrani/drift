@@ -1,28 +1,10 @@
 mod app;
-mod command;
-mod cava;
 mod config;
-mod cover;
-mod discord;
-mod download;
-mod filter;
-mod history;
-mod hooks;
-mod keys;
-mod lastfm;
-mod listenbrainz;
-mod local;
-mod lyrics;
-mod model;
-mod mpris;
-mod player;
-mod scrobble;
-mod session;
-mod setup;
-mod store;
+mod data;
+mod integrations;
+mod media;
 mod sys;
 mod ui;
-mod ytmusic;
 
 use std::io::{self, Write};
 use std::process::{Command, ExitCode, Stdio};
@@ -159,19 +141,19 @@ fn main() -> ExitCode {
         if let Some(w) = warning {
             eprintln!("warning: {w}");
         }
-        return exit_code(lastfm::login(&cfg.lastfm));
+        return exit_code(integrations::lastfm::login(&cfg.lastfm));
     }
     if cli.lastfm_logout {
-        return exit_code(lastfm::logout());
+        return exit_code(integrations::lastfm::logout());
     }
 
-    if setup::needed() {
+    if config::setup::needed() {
         let tools = [
             ("mpv", tool_version("mpv")),
             ("yt-dlp", tool_version("yt-dlp")),
         ];
-        match setup::run(&tools) {
-            Ok(setup::Outcome::Quit) => return ExitCode::SUCCESS,
+        match config::setup::run(&tools) {
+            Ok(config::setup::Outcome::Quit) => return ExitCode::SUCCESS,
             Ok(_) => {}
             Err(e) => eprintln!("warning: setup failed: {e:#}"),
         }
@@ -262,7 +244,7 @@ fn event_loop(
                 app.on_key(key);
             }
         }
-        mpris::pump();
+        integrations::mpris::pump();
         while let Ok(ev) = rx.try_recv() {
             app.on_event(ev);
         }

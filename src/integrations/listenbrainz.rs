@@ -5,7 +5,7 @@ use std::time::Duration;
 use serde_json::{json, Value};
 
 use crate::config::Listenbrainz as ListenbrainzConfig;
-use crate::scrobble::{build_agent, ApiError, Backend, Scrobble, TIMEOUT};
+use crate::integrations::scrobble::{build_agent, ApiError, Backend, Scrobble, TIMEOUT};
 
 const SUBMIT_URL: &str = "https://api.listenbrainz.org/1/submit-listens";
 
