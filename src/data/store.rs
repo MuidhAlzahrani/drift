@@ -49,7 +49,16 @@ pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
         fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     }
     let tmp = path.with_extension("tmp");
-    fs::write(&tmp, text).with_context(|| format!("writing {}", tmp.display()))?;
+    {
+        use std::io::Write;
+        let mut file =
+            fs::File::create(&tmp).with_context(|| format!("writing {}", tmp.display()))?;
+        file.write_all(text.as_bytes())
+            .with_context(|| format!("writing {}", tmp.display()))?;
+        // Flush to disk before the rename so a crash can't leave an empty file.
+        file.sync_all()
+            .with_context(|| format!("syncing {}", tmp.display()))?;
+    }
     // On Windows the rename can fail briefly while an antivirus scanner or
     // indexer holds the destination open, so retry a few times.
     let mut last = None;

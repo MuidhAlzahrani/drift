@@ -88,9 +88,20 @@ pub fn needed() -> bool {
 }
 
 pub fn run(tools: &[(&'static str, Option<String>)]) -> Result<Outcome> {
-    let mut terminal = ratatui::try_init()?;
+    let mut terminal = match ratatui::try_init() {
+        Ok(terminal) => terminal,
+        Err(e) => {
+            // try_init may have enabled raw mode before failing.
+            ratatui::restore();
+            return Err(e.into());
+        }
+    };
     let result = event_loop(&mut terminal, &mut Wizard::new(tools));
     ratatui::restore();
+    // Skip means "use the defaults": write them so the wizard doesn't return every launch.
+    if matches!(result, Ok(Outcome::Skipped)) && config_path().is_some_and(|p| !p.exists()) {
+        save(&Answers::default())?;
+    }
     result
 }
 

@@ -101,7 +101,11 @@ impl Session {
         }
         match self.current {
             Some(_) if self.queue.is_empty() => self.current = None,
-            Some(c) if c >= self.queue.len() => self.current = Some(self.queue.len() - 1),
+            Some(c) if c >= self.queue.len() => {
+                // A different track now; its saved position doesn't apply.
+                self.current = Some(self.queue.len() - 1);
+                self.position = 0.0;
+            }
             _ => {}
         }
         if self.current.is_none() {
