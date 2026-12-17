@@ -124,7 +124,7 @@ impl App {
                     Ok(tracks) => {
                         let n = tracks.len();
                         let key = self.store.resolve_exact(&name).unwrap_or(name);
-                        if !self.is_read_only(&key) {
+                        if !self.is_read_only(&key) && !self.refuse_overwrite(&key) {
                             self.store.playlists.insert(key.clone(), tracks);
                             if self.persist() {
                                 self.info(format!(

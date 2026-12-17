@@ -165,12 +165,9 @@ impl Client {
         if let Some(err) = body.ok().and_then(|body| ApiError::from_body(&body)) {
             return Err(err);
         }
-        let text = format!("HTTP {}", status.as_u16());
-        Err(if status.is_server_error() {
-            ApiError::Temporary(text)
-        } else {
-            ApiError::Rejected(text)
-        })
+        // Without a Last.fm error body the response likely came from a proxy or
+        // outage page, so retry later instead of dropping scrobbles.
+        Err(ApiError::Temporary(format!("HTTP {}", status.as_u16())))
     }
 }
 

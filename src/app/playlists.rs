@@ -32,6 +32,18 @@ impl App {
         }
     }
 
+    /// Results and albums have no `:save!` form, so never let them replace a
+    /// playlist that already has tracks (e.g. Liked Songs).
+    pub(super) fn refuse_overwrite(&mut self, key: &str) -> bool {
+        let exists = self.store.playlists.get(key).is_some_and(|l| !l.is_empty());
+        if exists {
+            self.error(format!(
+                "Playlist \u{201c}{key}\u{201d} already exists; choose another name"
+            ));
+        }
+        exists
+    }
+
     pub(super) fn save_results_as_playlist(&mut self, name: Option<String>) {
         if self.results.is_empty() {
             return self.error("No results to save — search or open an album first");
@@ -57,7 +69,7 @@ impl App {
             .store
             .resolve_exact(&target_name)
             .unwrap_or(target_name);
-        if self.is_read_only(&key) {
+        if self.is_read_only(&key) || self.refuse_overwrite(&key) {
             return;
         }
         self.store
@@ -184,6 +196,10 @@ impl App {
         };
         self.pl_state
             .select(if len == 0 { None } else { Some(i.min(len - 1)) });
+        if self.view == View::Playlists {
+            // Re-land on a row the active filter shows.
+            self.set_selected(i);
+        }
         if self.persist() {
             self.info(format!(
                 "Removed from \u{201c}{name}\u{201d}: {}",
@@ -256,6 +272,9 @@ impl App {
             ));
         };
         self.store.playlists.insert(new_name.to_string(), tracks);
+        if self.open.as_deref() == Some(name) {
+            self.open = Some(new_name.to_string());
+        }
         if self.view == View::Playlists && !self.in_playlist() {
             let idx = self.store.names().iter().position(|n| *n == new_name);
             if let Some(i) = idx {

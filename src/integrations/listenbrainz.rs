@@ -48,6 +48,9 @@ impl Client {
 }
 
 fn classify(status: u16, reason: Option<String>) -> ApiError {
+    // A bare 4xx other than a payload error is likely a proxy or outage page,
+    // so keep the listen instead of dropping it.
+    let explicit = reason.is_some();
     let text = match reason {
         Some(reason) => format!("{reason} (HTTP {status})"),
         None => format!("HTTP {status}"),
@@ -55,7 +58,9 @@ fn classify(status: u16, reason: Option<String>) -> ApiError {
     match status {
         401 => ApiError::Auth(text),
         // 429 is the rate limit, which clears by itself
-        429 | 500..=599 => ApiError::Temporary(text),
+        408 | 429 | 500..=599 => ApiError::Temporary(text),
+        400 | 413 | 422 => ApiError::Rejected(text),
+        _ if !explicit => ApiError::Temporary(text),
         _ => ApiError::Rejected(text),
     }
 }
@@ -217,6 +222,8 @@ mod tests {
         assert_eq!(kind(503), "temporary");
         assert_eq!(kind(400), "rejected");
         assert_eq!(kind(413), "rejected");
+        assert_eq!(kind(403), "temporary");
+        assert_eq!(kind(404), "temporary");
     }
 
     #[test]

@@ -106,8 +106,12 @@ impl App {
                 if self.queue.is_empty() {
                     self.current = None;
                     self.stop_playback();
+                } else if active && i < self.queue.len() {
+                    self.play_index(i);
                 } else if active {
-                    self.play_index(i.min(self.queue.len() - 1));
+                    // The last entry was playing; don't replay the one before it.
+                    self.current = Some(self.queue.len() - 1);
+                    self.stop_playback();
                 } else {
                     self.current = Some(i.min(self.queue.len() - 1));
                 }
@@ -122,6 +126,10 @@ impl App {
         } else {
             Some(sel.min(len - 1))
         });
+        if self.view == View::Queue {
+            // Re-land on a row the active filter shows.
+            self.set_selected(sel);
+        }
         self.info(format!("Removed: {}", removed.label()));
     }
 

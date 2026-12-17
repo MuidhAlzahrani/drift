@@ -664,7 +664,7 @@ bars = 32
         match toml::from_str::<Config>(&text) {
             Ok(mut c) => {
                 c.playback.sanitize();
-                let layout_warning = c.ui.sanitize().or(c.visualizer.sanitize());
+                let layout_warning = [c.ui.sanitize(), c.visualizer.sanitize()];
                 let keys_warning = match Keymap::build(&c.keys) {
                     Ok(keymap) => {
                         c.keymap = keymap;
@@ -672,16 +672,22 @@ bars = 32
                     }
                     Err(e) => Some(format!("config.toml [keys]: {e}; using default keys")),
                 };
-                let warning = keys_warning.or(layout_warning);
+                let warnings: Vec<String> = std::iter::once(keys_warning)
+                    .chain(layout_warning)
+                    .flatten()
+                    .collect();
+                let warning = (!warnings.is_empty()).then(|| warnings.join("; "));
                 (c, warning)
             }
             Err(e) => {
+                // Keep the user's file in place (moving it would re-trigger the
+                // setup wizard and lose their secrets); just back it up.
                 let bak = path.with_extension("toml.bak");
-                let _ = fs::rename(path, &bak);
+                let _ = fs::copy(path, &bak);
                 (
                     Config::default(),
                     Some(format!(
-                        "config.toml was invalid ({}); moved to {}",
+                        "config.toml is invalid ({}); using defaults, backup at {}",
                         e.message(),
                         bak.display()
                     )),

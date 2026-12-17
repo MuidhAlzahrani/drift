@@ -186,7 +186,14 @@ fn run(initial_query: Option<String>) -> Result<()> {
         app.run_command(&format!("search {q}"));
     }
 
-    let mut terminal = ratatui::try_init()?;
+    let mut terminal = match ratatui::try_init() {
+        Ok(terminal) => terminal,
+        Err(e) => {
+            // try_init may have enabled raw mode before failing.
+            ratatui::restore();
+            return Err(e.into());
+        }
+    };
     if let Ok(picker) = ratatui_image::picker::Picker::from_query_stdio() {
         app.set_image_picker(picker);
     }
