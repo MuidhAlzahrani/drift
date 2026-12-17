@@ -1,6 +1,6 @@
 # Contributing to Drift
 
-All contributions are welcome and appreciated! Wether you want to submit a bug report, suggestions or help with active development, everything is welcome!
+All contributions are welcome and appreciated! Whether you want to submit a bug report, suggestions or help with active development, everything is welcome!
 
 ## Issues or bugs
 

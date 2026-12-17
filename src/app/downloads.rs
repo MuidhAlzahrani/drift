@@ -3,7 +3,7 @@ use anyhow::Result;
 use super::{App, AppEvent, View};
 use crate::app::command::DownloadTarget;
 use crate::data::model::Track;
-use crate::media::{download, local, player};
+use crate::media::{download, local, ytdlp};
 
 impl App {
     pub(super) fn download_tracks(&self, target: DownloadTarget) -> Result<Vec<Track>, String> {
@@ -67,7 +67,7 @@ impl App {
             let result = load().and_then(|tracks| {
                 download::run(
                     tracks,
-                    |track| player::download_track(track, &audio, &directory),
+                    |track| ytdlp::download_track(track, &audio, &directory),
                     |completed, total| {
                         tx.send(AppEvent::DownloadProgress { completed, total })
                             .is_ok()

@@ -11,7 +11,7 @@
         in {
           default = pkgs.rustPlatform.buildRustPackage {
             pname = "drift";
-            version = "1.3";
+            version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).package.version;
             src = ./.;
             cargoLock.lockFile = ./Cargo.lock;
             nativeBuildInputs = [ pkgs.makeWrapper ];
