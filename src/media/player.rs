@@ -2,13 +2,20 @@ use std::collections::{HashMap, HashSet};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::process::{Child, Command, Output, Stdio};
-use std::sync::{Mutex, OnceLock};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{anyhow, bail, Result};
 use serde_json::{json, Value};
 
 use crate::config::Audio;
+
+/// Every mpv needs its own IPC endpoint: a crossfade runs two at once.
+fn next_endpoint_id() -> u32 {
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
 
 /// Platform-specific transport for mpv's JSON IPC.
 /// Unix: a Unix domain socket. Windows: a named pipe (`\\.\pipe\...`).
@@ -23,7 +30,11 @@ mod ipc {
 
     pub fn endpoint() -> PathBuf {
         let dir = dirs::runtime_dir().unwrap_or_else(std::env::temp_dir);
-        let path = dir.join(format!("drift-{}.sock", std::process::id()));
+        let path = dir.join(format!(
+            "drift-{}-{}.sock",
+            std::process::id(),
+            super::next_endpoint_id()
+        ));
         let _ = std::fs::remove_file(&path);
         path
     }
@@ -99,7 +110,11 @@ mod ipc {
     }
 
     pub fn endpoint() -> PathBuf {
-        PathBuf::from(format!(r"\\.\pipe\drift-{}", std::process::id()))
+        PathBuf::from(format!(
+            r"\\.\pipe\drift-{}-{}",
+            std::process::id(),
+            super::next_endpoint_id()
+        ))
     }
 
     pub fn connect(path: &Path) -> io::Result<(Reader, Writer)> {
@@ -125,9 +140,33 @@ pub enum PlayerEvent {
     Died,
 }
 
+/// Writes one JSON IPC command, serialised with every other writer of the socket.
+fn write_command(writer: &Mutex<ipc::Writer>, command: Value) -> Result<()> {
+    let mut line = serde_json::to_string(&json!({ "command": command }))?;
+    line.push('\n');
+    let mut writer = writer
+        .lock()
+        .map_err(|_| anyhow!("lost connection to mpv"))?;
+    writer
+        .write_all(line.as_bytes())
+        .and_then(|_| writer.flush())
+        .map_err(|e| anyhow!("lost connection to mpv: {e}"))
+}
+
+/// A cheap handle that can set an mpv's volume from another thread (the crossfade ramp).
+#[derive(Clone)]
+pub struct Handle(Arc<Mutex<ipc::Writer>>);
+
+impl Handle {
+    pub fn set_volume(&self, vol: f64) -> Result<()> {
+        let vol = (vol.clamp(0.0, 130.0) * 100.0).round() / 100.0;
+        write_command(&self.0, json!(["set_property", "volume", vol]))
+    }
+}
+
 pub struct Player {
     child: Child,
-    writer: ipc::Writer,
+    writer: Arc<Mutex<ipc::Writer>>,
     sock_path: PathBuf,
     agent: String,
 }
@@ -204,7 +243,7 @@ impl Player {
 
         let mut player = Player {
             child,
-            writer,
+            writer: Arc::new(Mutex::new(writer)),
             sock_path,
             agent: String::new(),
         };
@@ -267,12 +306,11 @@ impl Player {
     }
 
     fn send(&mut self, command: Value) -> Result<()> {
-        let mut line = serde_json::to_string(&json!({ "command": command }))?;
-        line.push('\n');
-        self.writer
-            .write_all(line.as_bytes())
-            .and_then(|_| self.writer.flush())
-            .map_err(|e| anyhow!("lost connection to mpv: {e}"))
+        write_command(&self.writer, command)
+    }
+
+    pub fn handle(&self) -> Handle {
+        Handle(Arc::clone(&self.writer))
     }
 
     pub fn is_alive(&mut self) -> bool {
@@ -309,6 +347,11 @@ impl Player {
 
     pub fn set_volume(&mut self, vol: u8) -> Result<()> {
         self.send(json!(["set_property", "volume", vol]))
+    }
+
+    /// Fractional volume, for fades.
+    pub fn set_volume_f(&mut self, vol: f64) -> Result<()> {
+        self.handle().set_volume(vol)
     }
 
     pub fn set_speed(&mut self, speed: f64) -> Result<()> {

@@ -11,6 +11,7 @@ impl App {
         let Some(track) = self.queue.get(i).cloned() else {
             return;
         };
+        self.plan_fade();
         if !keep_resume {
             self.resume = None;
         }
@@ -121,6 +122,7 @@ impl App {
         let Some(track) = self.radio.get(i).cloned() else {
             return;
         };
+        self.plan_fade();
         if !self.on_radio && self.current.is_some() {
             /* leaving the queue for a list: what is queued now counts as done,
             only songs added from here on play after this one */
@@ -147,6 +149,7 @@ impl App {
         }
         match self.with_player(|p| p.set_pause(pause)) {
             Ok(()) => {
+                self.fade_set_pause(pause);
                 self.play_state = if pause {
                     PlayState::Paused
                 } else {
@@ -173,6 +176,8 @@ impl App {
         self.resume = None;
         self.sleep = None;
         self.fail_streak = 0;
+        self.fade_plan = None;
+        self.finish_fade();
         if let Some(p) = self.player.as_mut() {
             let _ = p.stop();
         }
@@ -218,9 +223,13 @@ impl App {
         }
         let v = target.round().clamp(0.0, 100.0) as u8;
         self.volume = v;
-        if let Some(p) = self.player.as_mut() {
-            if let Err(e) = p.set_volume(v) {
-                return self.error(format!("{e:#}"));
+        self.fade_set_volume(v);
+        // While fading, the ramp applies the volume.
+        if self.xfade.is_none() {
+            if let Some(p) = self.player.as_mut() {
+                if let Err(e) = p.set_volume(v) {
+                    return self.error(format!("{e:#}"));
+                }
             }
         }
         self.info(format!("Volume: {v}%"));

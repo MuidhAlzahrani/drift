@@ -1,5 +1,6 @@
 pub mod command;
 mod command_line;
+mod crossfade;
 mod downloads;
 mod engine;
 mod events;
@@ -149,6 +150,16 @@ pub struct App {
     want: Option<String>,
     gapless_want: Option<String>,
     queued: Option<(usize, String)>,
+    crossfade: config::Crossfade,
+    xfade: Option<crossfade::Xfade>,
+    fade_plan: Option<crossfade::Plan>,
+    fade_token: u64,
+    xf_state: crossfade::Next,
+    /// The song about to start was started early by a crossfade.
+    xf_auto: bool,
+    /// The song that was playing has reached its end.
+    track_ended: bool,
+    volume_guard: Option<std::time::Instant>,
     fetching: Option<String>,
     resolving: Option<String>,
     audio: Audio,
@@ -306,6 +317,14 @@ impl App {
             want: None,
             gapless_want: None,
             queued: None,
+            crossfade: cfg.crossfade,
+            xfade: None,
+            fade_plan: None,
+            fade_token: 0,
+            xf_state: crossfade::Next::Idle,
+            xf_auto: false,
+            track_ended: false,
+            volume_guard: None,
             fetching: None,
             resolving: None,
             audio: cfg.audio.clone(),

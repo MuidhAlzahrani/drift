@@ -166,6 +166,7 @@ impl App {
             }
             AppEvent::Audio { id, result } => self.on_audio(id, result),
             AppEvent::Stream { id, result } => self.on_stream(id, result),
+            AppEvent::FadeDone(token) => self.on_fade_done(token),
             AppEvent::Player(generation, pe) => {
                 if generation == self.player_gen {
                     self.on_player(pe);
