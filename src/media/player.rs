@@ -221,9 +221,10 @@ impl Player {
 
         std::thread::spawn(move || {
             let mut reason: Option<String> = None;
-            for line in BufReader::new(reader).lines() {
+            // Split on raw bytes: a non-UTF-8 line from mpv is skipped, not treated as EOF.
+            for line in BufReader::new(reader).split(b'\n') {
                 let Ok(line) = line else { break };
-                let Ok(v) = serde_json::from_str::<Value>(&line) else {
+                let Ok(v) = serde_json::from_slice::<Value>(&line) else {
                     continue;
                 };
                 match v.get("event").and_then(Value::as_str) {
@@ -463,9 +464,7 @@ pub fn download_track(
 ) -> Result<(), String> {
     let mut cmd = download_command(track, audio, dir)?;
     std::fs::create_dir_all(dir).map_err(|e| format!("can't create {}: {e}", dir.display()))?;
-    let out = cmd
-        .output()
-        .map_err(|e| format!("could not run yt-dlp ({e}); is it installed and on PATH?"))?;
+    let out = run_ytdlp(&mut cmd, YTDLP_DOWNLOAD_TIMEOUT)?;
     if out.status.success() {
         return Ok(());
     }
@@ -492,11 +491,16 @@ fn audio_dir() -> PathBuf {
 }
 
 pub fn cached_audio(id: &str) -> Option<PathBuf> {
-    std::fs::read_dir(audio_dir())
+    let path = std::fs::read_dir(audio_dir())
         .ok()?
         .flatten()
         .map(|e| e.path())
-        .find(|p| p.file_stem().and_then(|s| s.to_str()) == Some(id))
+        .find(|p| p.file_stem().and_then(|s| s.to_str()) == Some(id))?;
+    // Bump mtime so `prune` treats a cache hit as recently used.
+    if let Ok(file) = std::fs::File::options().append(true).open(&path) {
+        let _ = file.set_modified(SystemTime::now());
+    }
+    Some(path)
 }
 
 pub fn fetch_audio(id: &str, audio: &Audio) -> Result<PathBuf, String> {
@@ -606,7 +610,8 @@ pub fn resolve_stream(id: &str, audio: &Audio) -> Result<Stream, String> {
             cache_put(id, stream.clone(), URL_TTL);
             return Ok(stream);
         }
-        if started.elapsed() > Duration::from_secs(60) {
+        // The claim holder may try two clients and then wait up to 30s for `available_at`.
+        if started.elapsed() > YTDLP_RESOLVE_TIMEOUT * 2 + Duration::from_secs(45) {
             return Err("timed out waiting for stream".into());
         }
         std::thread::sleep(Duration::from_millis(50));
