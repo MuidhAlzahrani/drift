@@ -284,7 +284,7 @@ fn ytdlp_entries(target: &str) -> Result<Vec<Track>> {
     ])
     .arg(target)
     .stdin(Stdio::null());
-    let out = crate::media::player::run_ytdlp(crate::sys::no_window(&mut cmd), YTDLP_TIMEOUT)
+    let out = crate::media::ytdlp::run_ytdlp(crate::sys::no_window(&mut cmd), YTDLP_TIMEOUT)
         .map_err(anyhow::Error::msg)?;
 
     let tracks = parse_ytdlp_lines(&String::from_utf8_lossy(&out.stdout));

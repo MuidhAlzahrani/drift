@@ -5,4 +5,5 @@ pub mod fade;
 pub mod local;
 pub mod lyrics;
 pub mod player;
+pub mod ytdlp;
 pub mod ytmusic;

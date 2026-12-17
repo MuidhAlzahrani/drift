@@ -4,7 +4,8 @@ use super::{App, AppEvent, PlayState, Sleep};
 use crate::integrations::hooks::Event;
 use crate::media::local;
 use crate::data::model::{RepeatMode, Track};
-use crate::media::player::{self, Player, PlayerEvent};
+use crate::media::player::{Player, PlayerEvent};
+use crate::media::ytdlp;
 
 impl App {
     pub(super) fn ensure_player(&mut self) -> Result<&mut Player> {
@@ -165,7 +166,7 @@ impl App {
         let id = id.to_string();
         let audio = self.audio.clone();
         std::thread::spawn(move || {
-            let result = player::fetch_audio(&id, &audio);
+            let result = ytdlp::fetch_audio(&id, &audio);
             let _ = tx.send(AppEvent::Audio { id, result });
         });
     }
@@ -181,7 +182,7 @@ impl App {
         } else {
             None
         };
-        match on_disk.or_else(|| player::cached_audio(id)) {
+        match on_disk.or_else(|| ytdlp::cached_audio(id)) {
             Some(path) => self.on_audio(id.to_string(), Ok(path)),
             None if local::is_local_id(id) => self.on_audio(
                 id.to_string(),
@@ -203,12 +204,12 @@ impl App {
         let id = id.to_string();
         let audio = self.audio.clone();
         std::thread::spawn(move || {
-            let result = player::resolve_stream(&id, &audio);
+            let result = ytdlp::resolve_stream(&id, &audio);
             let _ = tx.send(AppEvent::Stream { id, result });
         });
     }
 
-    pub(super) fn on_stream(&mut self, id: String, result: Result<player::Stream, String>) {
+    pub(super) fn on_stream(&mut self, id: String, result: Result<ytdlp::Stream, String>) {
         if self.resolving.as_deref() == Some(id.as_str()) {
             self.resolving = None;
         }
@@ -282,7 +283,7 @@ impl App {
         } else {
             None
         };
-        match on_disk.or_else(|| player::cached_audio(&id)) {
+        match on_disk.or_else(|| ytdlp::cached_audio(&id)) {
             Some(path) => {
                 let path = path.to_string_lossy().into_owned();
                 self.append_next(&id, |p| p.append_file(&path));
@@ -362,10 +363,10 @@ impl App {
         }
         if !self.audio.should_download(next.duration) {
             let audio = self.audio.clone();
-            std::thread::spawn(move || player::warm_stream(&id, &audio));
+            std::thread::spawn(move || ytdlp::warm_stream(&id, &audio));
             return;
         }
-        if player::cached_audio(&id).is_none() {
+        if ytdlp::cached_audio(&id).is_none() {
             self.fetch_audio(&id);
         }
     }

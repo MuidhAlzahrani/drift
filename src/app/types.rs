@@ -8,7 +8,8 @@ use crate::media::download;
 use crate::media::lyrics::Lyrics;
 use crate::data::model::{Collection, Track};
 use crate::integrations::mpris::Cmd;
-use crate::media::player::{self, PlayerEvent};
+use crate::media::player::PlayerEvent;
+use crate::media::ytdlp;
 use crate::media::ytmusic::Page;
 
 pub enum AppEvent {
@@ -59,7 +60,7 @@ pub enum AppEvent {
     },
     Stream {
         id: String,
-        result: Result<player::Stream, String>,
+        result: Result<ytdlp::Stream, String>,
     },
 }
 
