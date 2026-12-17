@@ -61,21 +61,20 @@ pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
     }
     // On Windows the rename can fail briefly while an antivirus scanner or
     // indexer holds the destination open, so retry a few times.
-    let mut last = None;
-    for attempt in 0..6 {
+    let mut retries_left = 5;
+    loop {
         match fs::rename(&tmp, path) {
             Ok(()) => return Ok(()),
+            Err(_) if retries_left > 0 => {
+                retries_left -= 1;
+                std::thread::sleep(std::time::Duration::from_millis(40));
+            }
             Err(e) => {
-                last = Some(e);
-                if attempt < 5 {
-                    std::thread::sleep(std::time::Duration::from_millis(40));
-                }
+                let _ = fs::remove_file(&tmp);
+                return Err(e).with_context(|| format!("replacing {}", path.display()));
             }
         }
     }
-    let _ = fs::remove_file(&tmp);
-    Err(last.expect("at least one attempt"))
-        .with_context(|| format!("replacing {}", path.display()))
 }
 
 /// Base directory for settings and playlists (`DRIFT_CONFIG_DIR` overrides it).
