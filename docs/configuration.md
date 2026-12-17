@@ -14,6 +14,17 @@ restore_session = true
 seek_step = 5.0
 volume_step = 5.0
 
+[crossfade]
+enabled = false          # overlap the end of a song with the start of the next
+duration = 6.0           # seconds of overlap when a song ends by itself, 0 to 30
+skip_duration = 2.0      # seconds of overlap when you skip or pick a song, 0 = hard cut
+start_fade = 0.0         # seconds to fade in when playback starts from a stop, 0 = off
+curve = "equal-power"    # linear, equal-power, s-curve, quadratic or sqrt
+# fade_in_curve = "s-curve"   # optional: a different curve for the incoming song
+# fade_out_curve = "linear"   # optional: a different curve for the outgoing song
+min_track = 30.0         # a song shorter than this many seconds does not crossfade into the next
+gapless_albums = true    # songs that follow each other on one album play gaplessly
+
 [artist]
 popular_first = false # list an artist's most popular songs first, then more below
 
@@ -61,6 +72,19 @@ stream_client = ""             # e.g. "android_vr", the YouTube client yt-dlp us
 Accent color names are `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `gray`, `dark-gray`, `light-red`, `light-green`, `light-yellow`, `light-blue`, `light-magenta`, `light-cyan` and `white`.
 
 Keybinds go in a `[keys]` section, see [Custom keys](#custom-keys). If you already have a `config.toml` from an older version, add the `[audio]`, `[local]`, `[lastfm]` and `[listenbrainz]` sections by hand (a missing section just uses the defaults), since Drift never rewrites the file.
+
+### Crossfade
+
+Set `enabled = true` under `[crossfade]` to overlap the end of a song with the start of the next. mpv has no crossfade of its own, so Drift starts the next song in a second mpv at volume 0 and ramps the two volumes against each other. The second mpv only exists while two songs overlap.
+
+- **`duration`** is the overlap, in seconds, when a song ends by itself. Drift starts the next song about 2.5 seconds earlier than that so it has loaded when the overlap begins. The overlap never takes more than half of the outgoing song. It works with shuffle, repeat and lists played from search results or history, and is skipped for repeat-one, for `:sleep song`, at the end of the list and for songs of unknown length.
+- **`skip_duration`** is the overlap when you press next or previous, or pick another song while one is playing. `0` cuts straight to the new song. Skipping again during a fade carries on from where the volumes are.
+- **`start_fade`** fades the volume in when playback starts from a stop, for example after the queue finished or after `:stop`. `0` turns it off.
+- **`curve`** sets the shape of both fades. `equal-power` keeps the loudness steady for unrelated songs, `linear` keeps the summed amplitude steady and suits songs that are mixed to fit together, `s-curve` is gentle at both ends, `quadratic` starts slowly and `sqrt` starts fast. `fade_in_curve` and `fade_out_curve` override it for one side.
+- **`min_track`** keeps short songs (intros, skits) from being faded out into the next one: a song shorter than this many seconds plays to its end.
+- **`gapless_albums`** plays songs that follow each other on the same album gaplessly instead of crossfading, which keeps live and continuous albums intact. It needs the album name, which songs from search results and playlists carry.
+
+Volume changes and pause work during a fade. Seeking affects the song that is fading in. Values outside their range are replaced by the defaults, with a message at startup.
 
 ### Streaming or downloading
 

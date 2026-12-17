@@ -14,21 +14,25 @@ impl App {
             }
         }
         if self.player.is_none() {
-            self.player_gen += 1;
-            let generation = self.player_gen;
-            let tx = self.tx.clone();
-            let p = Player::spawn(self.volume, move |ev| {
-                let _ = tx.send(AppEvent::Player(generation, ev));
-            })?;
+            let p = self.spawn_player(self.volume)?;
             self.player = Some(p);
-            if self.speed != 1.0 {
-                let speed = self.speed;
-                if let Some(p) = self.player.as_mut() {
-                    let _ = p.set_speed(speed);
-                }
-            }
         }
         Ok(self.player.as_mut().expect("player was just created"))
+    }
+
+    /// Starts an mpv at `volume`. Its events carry a new generation, so those of
+    /// the player it replaces (or fades out beside) are ignored.
+    pub(super) fn spawn_player(&mut self, volume: u8) -> Result<Player> {
+        self.player_gen += 1;
+        let generation = self.player_gen;
+        let tx = self.tx.clone();
+        let mut p = Player::spawn(volume, move |ev| {
+            let _ = tx.send(AppEvent::Player(generation, ev));
+        })?;
+        if self.speed != 1.0 {
+            let _ = p.set_speed(self.speed);
+        }
+        Ok(p)
     }
 
     pub(super) fn with_player(&mut self, f: impl Fn(&mut Player) -> Result<()>) -> Result<()> {
@@ -64,7 +68,10 @@ impl App {
             return;
         }
         match ev {
-            PlayerEvent::Position(Some(p)) => self.position = p,
+            PlayerEvent::Position(Some(p)) => {
+                self.position = p;
+                self.check_crossfade();
+            }
             PlayerEvent::Position(None) => {}
             PlayerEvent::Duration(Some(d)) => self.duration = d,
             PlayerEvent::Duration(None) => {}
@@ -73,10 +80,16 @@ impl App {
                 (PlayState::Paused, false) => self.play_state = PlayState::Playing,
                 _ => {}
             },
-            PlayerEvent::Volume(v) => self.volume = v.round().clamp(0.0, 130.0) as u8,
+            PlayerEvent::Volume(v) => {
+                if !self.volume_events_ignored() {
+                    self.volume = v.round().clamp(0.0, 130.0) as u8;
+                }
+            }
             PlayerEvent::FileLoaded => {
                 self.play_state = PlayState::Playing;
                 self.fail_streak = 0;
+                self.track_ended = false;
+                self.start_ramp();
                 self.record_play();
                 self.fire_hook(Event::SongStart);
                 self.prefetch_next();
@@ -93,6 +106,7 @@ impl App {
             }
             PlayerEvent::EndOfFile => {
                 if self.play_state != PlayState::Stopped {
+                    self.track_ended = true;
                     self.fire_hook(Event::SongEnd);
                     if self.sleep == Some(Sleep::AfterSong) {
                         self.stop_playback();
@@ -103,6 +117,7 @@ impl App {
                 }
             }
             PlayerEvent::LoadError(msg) => {
+                self.finish_fade();
                 let name = self.now_track().map(Track::label).unwrap_or_default();
                 self.fail_streak = self.fail_streak.saturating_add(1);
                 if self.fail_streak >= 3 {
@@ -117,6 +132,7 @@ impl App {
             }
             PlayerEvent::Died => {
                 self.player = None;
+                self.finish_fade();
                 self.queued = None;
                 self.gapless_want = None;
                 if self.play_state != PlayState::Stopped && self.want.is_none() {
@@ -209,7 +225,7 @@ impl App {
         match result {
             Ok(stream) => {
                 if let Err(e) =
-                    self.with_player(|p| p.load_with_agent(&stream.url, stream.user_agent))
+                    self.load_faded(|p| p.load_with_agent(&stream.url, stream.user_agent))
                 {
                     self.play_state = PlayState::Stopped;
                     self.error(format!("Playback failed: {e:#}"));
@@ -237,7 +253,7 @@ impl App {
         match result {
             Ok(path) => {
                 let path = path.to_string_lossy().into_owned();
-                if let Err(e) = self.with_player(|p| p.load(&path)) {
+                if let Err(e) = self.load_faded(|p| p.load(&path)) {
                     self.play_state = PlayState::Stopped;
                     self.error(format!("Playback failed: {e:#}"));
                 }
@@ -322,12 +338,24 @@ impl App {
     }
 
     pub(super) fn prefetch_next(&mut self) {
-        if self.shuffle || self.on_radio || self.fetching.is_some() {
+        if self.shuffle || self.on_radio {
             return;
         }
-        let Some(next) = self.current.and_then(|c| self.queue.get(c + 1)) else {
+        let Some(next) = self
+            .current
+            .and_then(|c| self.queue.get(c + 1))
+            .cloned()
+        else {
             return;
         };
+        self.prefetch_track(&next);
+    }
+
+    /// Gets a song ready ahead of time: warms its stream URL, or downloads it.
+    pub(super) fn prefetch_track(&mut self, next: &Track) {
+        if self.fetching.is_some() {
+            return;
+        }
         let id = next.id.clone();
         if local::is_local_id(&id) || (self.local.prefer_local && local::path_for(&id).is_some()) {
             return;

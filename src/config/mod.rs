@@ -15,6 +15,7 @@ use crate::config::keys::{Keymap, Keys};
 use crate::data::model::{RepeatMode, Track};
 use crate::data::session::Session;
 use crate::data::store::{write_atomic, Store};
+use crate::media::fade::FadeCurve;
 
 fn deserialize_color<'de, D>(deserializer: D) -> Result<Color, D::Error>
 where
@@ -73,6 +74,93 @@ impl Playback {
             self.volume_step = 5.0;
         }
         self.volume_step = self.volume_step.min(100.0);
+    }
+}
+
+/// Overlap the end of one song with the start of the next.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(default)]
+pub struct Crossfade {
+    pub enabled: bool,
+    /// Seconds of overlap when a song ends by itself.
+    pub duration: f64,
+    /// Seconds of overlap when you skip or pick another song (0 = hard cut).
+    pub skip_duration: f64,
+    /// Seconds to fade in when playback starts from a stop (0 = off).
+    pub start_fade: f64,
+    /// Curve for both sides, unless `fade_in_curve` / `fade_out_curve` is set.
+    pub curve: FadeCurve,
+    pub fade_in_curve: Option<FadeCurve>,
+    pub fade_out_curve: Option<FadeCurve>,
+    /// Songs shorter than this many seconds are not crossfaded.
+    pub min_track: f64,
+    /// Play songs that follow each other on one album gaplessly.
+    pub gapless_albums: bool,
+}
+
+impl Default for Crossfade {
+    fn default() -> Self {
+        Crossfade {
+            enabled: false,
+            duration: 6.0,
+            skip_duration: 2.0,
+            start_fade: 0.0,
+            curve: FadeCurve::EqualPower,
+            fade_in_curve: None,
+            fade_out_curve: None,
+            min_track: 30.0,
+            gapless_albums: true,
+        }
+    }
+}
+
+impl Crossfade {
+    pub const MAX_SECS: f64 = 30.0;
+    pub const MAX_MIN_TRACK: f64 = 3600.0;
+
+    pub fn in_curve(&self) -> FadeCurve {
+        self.fade_in_curve.unwrap_or(self.curve)
+    }
+
+    pub fn out_curve(&self) -> FadeCurve {
+        self.fade_out_curve.unwrap_or(self.curve)
+    }
+
+    fn sanitize(&mut self) -> Option<String> {
+        fn fix(name: &str, value: &mut f64, max: f64, fallback: f64, problems: &mut Vec<String>) {
+            if !value.is_finite() || *value < 0.0 || *value > max {
+                problems.push(format!(
+                    "{name} must be 0 to {max}, got {value}; using {fallback}"
+                ));
+                *value = fallback;
+            }
+        }
+        let default = Crossfade::default();
+        let mut problems = Vec::new();
+        let max = Self::MAX_SECS;
+        fix("duration", &mut self.duration, max, default.duration, &mut problems);
+        fix(
+            "skip_duration",
+            &mut self.skip_duration,
+            max,
+            default.skip_duration,
+            &mut problems,
+        );
+        fix(
+            "start_fade",
+            &mut self.start_fade,
+            max,
+            default.start_fade,
+            &mut problems,
+        );
+        fix(
+            "min_track",
+            &mut self.min_track,
+            Self::MAX_MIN_TRACK,
+            default.min_track,
+            &mut problems,
+        );
+        (!problems.is_empty()).then(|| format!("config.toml [crossfade]: {}", problems.join("; ")))
     }
 }
 
@@ -437,6 +525,7 @@ impl Visualizer {
 #[serde(default)]
 pub struct Config {
     pub playback: Playback,
+    pub crossfade: Crossfade,
     pub artist: Artist,
     pub ui: Ui,
     pub visualizer: Visualizer,
@@ -490,6 +579,30 @@ autoplay = {autoplay}
 restore_session = {restore}
 seek_step = {seek:?}
 volume_step = {vstep:?}
+
+[crossfade]
+# Overlap the end of a song with the start of the next. While two songs overlap,
+# Drift runs a second mpv. Off by default.
+enabled = false
+# Seconds of overlap when a song ends by itself (0 to 30). It never takes more
+# than half of the song.
+duration = 6.0
+# Seconds of overlap when you skip or pick another song while one is playing.
+# 0 cuts straight to the new song.
+skip_duration = 2.0
+# Seconds to fade in when playback starts from a stop. 0 means off.
+start_fade = 0.0
+# Shape of the fade: linear, equal-power, s-curve, quadratic or sqrt.
+# equal-power keeps the loudness steady, linear suits tracks that are mixed to
+# fit together.
+curve = \"equal-power\"
+# Set these to give the incoming and outgoing song different curves.
+# fade_in_curve = \"s-curve\"
+# fade_out_curve = \"linear\"
+# Songs shorter than this many seconds are never crossfaded.
+min_track = 30.0
+# Songs that follow each other on the same album play gaplessly instead.
+gapless_albums = true
 
 [artist]
 # :artist and ga list the artist's most popular songs first, then more of their songs below
@@ -664,7 +777,11 @@ bars = 32
         match toml::from_str::<Config>(&text) {
             Ok(mut c) => {
                 c.playback.sanitize();
-                let layout_warning = [c.ui.sanitize(), c.visualizer.sanitize()];
+                let layout_warning = [
+                    c.ui.sanitize(),
+                    c.visualizer.sanitize(),
+                    c.crossfade.sanitize(),
+                ];
                 let keys_warning = match Keymap::build(&c.keys) {
                     Ok(keymap) => {
                         c.keymap = keymap;
@@ -778,6 +895,77 @@ mod tests {
         assert_eq!(c.playback.seek_step, 5.0);
         assert!(c.playback.restore_session);
         assert!(!c.artist.popular_first);
+    }
+
+    #[test]
+    fn default_file_has_the_crossfade_defaults() {
+        let text = Config::render(
+            &Playback::default(),
+            &Artist::default(),
+            &Ui::default(),
+            &Discord::default(),
+            &Lastfm::default(),
+            &Listenbrainz::default(),
+            &Audio::default(),
+        );
+        let c: Config = toml::from_str(&text).unwrap();
+        let d = Crossfade::default();
+        assert_eq!(
+            (
+                c.crossfade.enabled,
+                c.crossfade.duration,
+                c.crossfade.skip_duration,
+                c.crossfade.start_fade,
+                c.crossfade.min_track,
+                c.crossfade.gapless_albums,
+                c.crossfade.curve,
+            ),
+            (
+                d.enabled,
+                d.duration,
+                d.skip_duration,
+                d.start_fade,
+                d.min_track,
+                d.gapless_albums,
+                d.curve,
+            )
+        );
+        assert_eq!((c.crossfade.fade_in_curve, c.crossfade.fade_out_curve), (None, None));
+    }
+
+    #[test]
+    fn crossfade_section() {
+        let c: Config = toml::from_str("").unwrap();
+        assert!(!c.crossfade.enabled);
+        assert_eq!(c.crossfade.in_curve(), FadeCurve::EqualPower);
+        let c: Config = toml::from_str(
+            "[crossfade]\nenabled = true\nduration = 8\ncurve = \"linear\"\nfade_out_curve = \"s-curve\"",
+        )
+        .unwrap();
+        assert!(c.crossfade.enabled);
+        assert_eq!(c.crossfade.duration, 8.0);
+        assert_eq!(c.crossfade.in_curve(), FadeCurve::Linear);
+        assert_eq!(c.crossfade.out_curve(), FadeCurve::SCurve);
+        assert!(toml::from_str::<Config>("[crossfade]\ncurve = \"bouncy\"").is_err());
+    }
+
+    #[test]
+    fn crossfade_sanitize() {
+        assert!(Crossfade::default().sanitize().is_none());
+        let mut c = Crossfade {
+            duration: -1.0,
+            skip_duration: f64::NAN,
+            start_fade: 99.0,
+            min_track: 5.0,
+            ..Crossfade::default()
+        };
+        let warning = c.sanitize().expect("bad values are reported");
+        assert_eq!(
+            (c.duration, c.skip_duration, c.start_fade, c.min_track),
+            (6.0, 2.0, 0.0, 5.0)
+        );
+        assert!(warning.starts_with("config.toml [crossfade]: "));
+        assert!(warning.contains("duration") && warning.contains("start_fade"));
     }
 
     #[test]

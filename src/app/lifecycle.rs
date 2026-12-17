@@ -38,6 +38,7 @@ impl App {
         if let Err(e) = self.save_session(true) {
             eprintln!("drift: could not save session: {e:#}");
         }
+        self.xfade = None;
         self.player = None;
         self.mpris = None;
         self.discord = None;

@@ -2,6 +2,14 @@ use super::App;
 use crate::app::command::Amount;
 use crate::data::model::RepeatMode;
 
+/// A song `advance` can move to: an index into the queue, or into the list
+/// (search results, history) that is playing as a radio.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Pick {
+    Queue(usize),
+    Radio(usize),
+}
+
 impl App {
     pub(super) fn next(&mut self) {
         if self.queue.is_empty() && self.result_cursor.is_none() {
@@ -55,6 +63,20 @@ impl App {
             }
         }
 
+        match self.next_pick() {
+            Some(Pick::Queue(i)) => self.play_index(i),
+            Some(Pick::Radio(i)) => self.play_radio(i),
+            None if auto => {
+                self.stop_playback();
+                self.info("Finished playing");
+            }
+            None => self.info("End of the list"),
+        }
+    }
+
+    /// What `advance` would play next. Only the shuffle state changes (the
+    /// random pick, and the played set when a shuffled round wraps).
+    pub(super) fn next_pick(&mut self) -> Option<Pick> {
         let len = self.queue.len();
         let wrap = self.repeat == RepeatMode::All && !(self.on_radio || self.resume_radio);
         let next = if len == 0 {
@@ -82,24 +104,13 @@ impl App {
                 None => Some(0),
             }
         };
-        match next {
-            Some(i) => self.play_index(i),
-            None => self.advance_radio(auto),
+        if let Some(i) = next {
+            return Some(Pick::Queue(i));
         }
-    }
-
-    pub(super) fn advance_radio(&mut self, auto: bool) {
         let cursor = self
             .result_cursor
-            .filter(|_| self.on_radio || self.resume_radio || self.autoplay);
-        match cursor.and_then(|c| self.next_in_radio(c)) {
-            Some(i) => self.play_radio(i),
-            None if auto => {
-                self.stop_playback();
-                self.info("Finished playing");
-            }
-            None => self.info("End of the list"),
-        }
+            .filter(|_| self.on_radio || self.resume_radio || self.autoplay)?;
+        self.next_in_radio(cursor).map(Pick::Radio)
     }
 
     pub(super) fn next_in_radio(&mut self, cursor: usize) -> Option<usize> {

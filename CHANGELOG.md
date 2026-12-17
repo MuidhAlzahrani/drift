@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Crossfade. Set `enabled = true` under the new `[crossfade]` section to overlap
+  the end of a song with the start of the next, using a second mpv that exists
+  only during the overlap. `duration` and `skip_duration` set the overlap for
+  songs that end by themselves and for skips, `start_fade` fades in when
+  playback starts from a stop, `curve` (`linear`, `equal-power`, `s-curve`,
+  `quadratic`, `sqrt`) with `fade_in_curve` and `fade_out_curve` shapes the
+  fades, `min_track` leaves short songs alone and `gapless_albums` keeps songs
+  that follow each other on one album gapless. Works with shuffle and with lists
+  played from search results or history. See `docs/configuration.md`.
+
 - Layout options under `[ui]`: `border` (`plain`, `rounded`, `double`,
   `thick`), `list_width`, `lyrics_width`, and `side_panel`, `visualizer` and
   `status_bar` toggles for layouts 2 and 3.

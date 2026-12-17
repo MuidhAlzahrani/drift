@@ -13,6 +13,8 @@ use crate::media::ytmusic::Page;
 
 pub enum AppEvent {
     Player(u64, PlayerEvent),
+    /// A crossfade ramp finished; carries the fade's token.
+    FadeDone(u64),
     /// a message from a scrobbling worker thread worth showing
     Scrobble(String),
     Hook(String),
