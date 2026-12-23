@@ -1,11 +1,14 @@
 use anyhow::Result;
 
-use super::{App, AppEvent, PlayState, Sleep};
+use super::{App, AppEvent, Level, PlayState, Sleep};
 use crate::integrations::hooks::Event;
 use crate::media::local;
 use crate::data::model::{RepeatMode, Track};
 use crate::media::player::{Player, PlayerEvent};
 use crate::media::ytdlp;
+
+/// Fresh stream URLs to try for a song before skipping it.
+const MAX_STREAM_RETRIES: u8 = 3;
 
 impl App {
     pub(super) fn ensure_player(&mut self) -> Result<&mut Player> {
@@ -89,6 +92,7 @@ impl App {
             PlayerEvent::FileLoaded => {
                 self.play_state = PlayState::Playing;
                 self.fail_streak = 0;
+                self.stream_retries = 0;
                 self.track_ended = false;
                 self.start_ramp();
                 self.record_play();
@@ -119,16 +123,22 @@ impl App {
             }
             PlayerEvent::LoadError(msg) => {
                 self.finish_fade();
+                if self.retry_stream() {
+                    return;
+                }
                 let name = self.now_track().map(Track::label).unwrap_or_default();
                 self.fail_streak = self.fail_streak.saturating_add(1);
                 if self.fail_streak >= 3 {
                     self.stop_playback();
                     self.error(format!("Playback failed 3 times in a row: {msg}"));
                 } else {
-                    self.error(format!(
-                        "Can't play \u{201c}{name}\u{201d} ({msg}) — skipping"
-                    ));
                     self.advance(true);
+                    // Reported last, or the next song's message would hide it.
+                    if self.status.as_ref().is_none_or(|s| s.level != Level::Error) {
+                        self.error(format!(
+                            "Can't play \u{201c}{name}\u{201d} ({msg}) — skipping"
+                        ));
+                    }
                 }
             }
             PlayerEvent::Died => {
@@ -142,6 +152,22 @@ impl App {
                 }
             }
         }
+    }
+
+    /// YouTube sometimes hands out a stream URL that answers 403 for good, while
+    /// a new one for the same song works. Drops the URL that failed and loads the
+    /// current song again. False if it wasn't streamed or is out of retries.
+    fn retry_stream(&mut self) -> bool {
+        let Some((id, duration)) = self.now_track().map(|t| (t.id.clone(), t.duration)) else {
+            return false;
+        };
+        if !ytdlp::forget_stream(&id) || self.stream_retries >= MAX_STREAM_RETRIES {
+            return false;
+        }
+        self.stream_retries += 1;
+        self.play_state = PlayState::Loading;
+        self.load_track(&id, duration);
+        true
     }
 
     pub(super) fn record_play(&mut self) {
@@ -330,6 +356,7 @@ impl App {
             return false;
         };
         self.resume = None;
+        self.stream_retries = 0;
         self.current = Some(idx);
         self.played.insert(idx);
         self.position = 0.0;

@@ -1,4 +1,7 @@
+use std::time::Duration;
+
 use super::*;
+use crate::media::ytdlp;
 
 pub(super) fn check_pending_playback_events(app: &mut App) {
     app.queue = vec![track("aaaaaaaaaaa", "A"), track("bbbbbbbbbbb", "B")];
@@ -118,6 +121,36 @@ pub(super) fn check_fail_streak_reset(app: &mut App) {
     app.fail_streak = 3;
     app.stop_playback();
     assert_eq!(app.fail_streak, 0);
+}
+
+pub(super) fn check_stream_retry(app: &mut App) {
+    let id = "retrytest01";
+    app.queue = vec![track(id, "Last")];
+    app.current = Some(0);
+    app.on_radio = false;
+    app.resume_radio = false;
+    app.stream_retries = 0;
+    app.play_state = PlayState::Playing;
+    let fail = |app: &mut App| {
+        let stream = ytdlp::Stream {
+            url: "http://x".into(),
+            user_agent: None,
+        };
+        ytdlp::cache_put(id, stream, Duration::from_secs(60));
+        app.want = None;
+        app.on_player(PlayerEvent::LoadError("HTTP error 403".into()));
+    };
+
+    for n in 1..=3 {
+        fail(app);
+        assert_eq!((app.stream_retries, app.fail_streak), (n, 0));
+        assert!(app.play_state == PlayState::Loading);
+        assert_eq!(app.want.as_deref(), Some(id));
+    }
+    fail(app);
+    assert!(app.play_state == PlayState::Stopped);
+    let status = app.status.as_ref().unwrap();
+    assert!(status.level == Level::Error && status.text.contains("HTTP error 403"));
 }
 
 pub(super) fn check_volume_nan(app: &mut App) {

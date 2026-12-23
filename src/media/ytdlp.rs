@@ -231,7 +231,7 @@ fn cache_get(id: &str) -> Option<Stream> {
     (Instant::now() < *expires).then(|| stream.clone())
 }
 
-fn cache_put(id: &str, stream: Stream, ttl: Duration) {
+pub(crate) fn cache_put(id: &str, stream: Stream, ttl: Duration) {
     if let Ok(mut cache) = url_cache().lock() {
         let now = Instant::now();
         if cache.len() >= CACHE_CAPACITY {
@@ -239,6 +239,13 @@ fn cache_put(id: &str, stream: Stream, ttl: Duration) {
         }
         cache.insert(id.to_string(), (stream, now + ttl));
     }
+}
+
+/// Drops the cached stream URL of `id`. Returns whether there was one.
+pub fn forget_stream(id: &str) -> bool {
+    url_cache()
+        .lock()
+        .is_ok_and(|mut cache| cache.remove(id).is_some())
 }
 
 fn inflight() -> &'static Mutex<HashSet<String>> {
@@ -554,6 +561,9 @@ mod tests {
         assert_eq!(cache_get("cache-test-live"), Some(stream));
         assert_eq!(cache_get("cache-test-dead"), None);
         assert_eq!(cache_get("cache-test-missing"), None);
+        assert!(forget_stream("cache-test-live"));
+        assert_eq!(cache_get("cache-test-live"), None);
+        assert!(!forget_stream("cache-test-live"));
     }
 
     #[test]

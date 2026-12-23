@@ -18,6 +18,7 @@ impl App {
         self.on_radio = false;
         self.current = Some(i);
         self.played.insert(i);
+        self.stream_retries = 0;
         self.play_state = PlayState::Loading;
         self.position = match &self.resume {
             Some((id, pos)) if *id == track.id => *pos,
@@ -134,6 +135,7 @@ impl App {
         self.result_cursor = Some(i);
         self.radio_played.insert(i);
         self.resume = None;
+        self.stream_retries = 0;
         self.play_state = PlayState::Loading;
         self.position = 0.0;
         self.duration = track.duration.map_or(0.0, f64::from);

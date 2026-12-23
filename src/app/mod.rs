@@ -147,6 +147,8 @@ pub struct App {
     radio_played: HashSet<usize>,
     resume_radio: bool,
     fail_streak: u8,
+    /// How often the current song was retried with a fresh stream URL.
+    stream_retries: u8,
     want: Option<String>,
     gapless_want: Option<String>,
     queued: Option<(usize, String)>,
@@ -314,6 +316,7 @@ impl App {
             radio_played: HashSet::new(),
             resume_radio: false,
             fail_streak: 0,
+            stream_retries: 0,
             want: None,
             gapless_want: None,
             queued: None,

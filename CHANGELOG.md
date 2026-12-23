@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A stream URL that YouTube refuses (HTTP error 403) is no longer reused for
+  four hours. Drift gets a new one and retries the song up to three times.
+- The error of a song that can't be played is no longer hidden right away by
+  the next song or by "Finished playing".
+
 ## [1.8.0] - 2026-12-17
 
 ### Added

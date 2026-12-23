@@ -255,6 +255,8 @@ fn playlist_drill_in() {
     
     check_fail_streak_reset(&mut app);
 
+    check_stream_retry(&mut app);
+
     check_volume_nan(&mut app);
     
     let _ = std::fs::remove_dir_all(&dir);
